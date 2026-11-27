@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Drying windows</title>
+<style>
+:root{--bg:#f5f7f4;--card:#fff;--ink:#1d2a2f;--mute:#5d6b70;--line:#d9e0dc;--good:#2b8a4b;--slow:#e3a720;--poor:#c4453a;--rain:#356fc0;--past:#e4e8e6}
+@media(prefers-color-scheme:dark){:root{--bg:#121a1d;--card:#1b262a;--ink:#eaf0ee;--mute:#9bacb0;--line:#2e3c41;--past:#26343a}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+main{max-width:560px;margin:0 auto;padding:16px}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--rain);outline-offset:2px}
+.top{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-bottom:12px}
+.loc{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:44px}
+.seg{display:flex;gap:6px}
+.seg .btn[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px}
+.day{font-size:14px;color:var(--mute);margin:0 0 2px}
+.head{font-size:22px;font-weight:700;margin:0 0 12px;line-height:1.25}
+.bar{display:flex;gap:2px}
+.blk{flex:1;min-width:0;height:52px;border:0;border-radius:4px;color:#fff;font-weight:700;font-size:15px;padding:0}
+.blk.good{background:var(--good)}.blk.slow{background:var(--slow);color:#201600}.blk.poor{background:var(--poor)}.blk.rain{background:var(--rain)}
+.blk.past{background:var(--past);color:var(--mute)}
+.blk[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:1px}
+.axis{display:flex;justify-content:space-between;font-size:12px;color:var(--mute);margin-top:4px}
+.why{margin:12px 0 0;padding:0;list-style:none;font-size:15px}
+.why li{margin:2px 0}
+.det{min-height:22px;margin-top:10px;font-size:14px;color:var(--mute)}
+.key{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--mute);margin:4px 0 14px}
+.sw{display:inline-block;width:18px;height:18px;border-radius:4px;vertical-align:-4px;margin-right:4px;text-align:center;font-size:12px;line-height:18px;color:#fff;font-weight:700}
+.msg{padding:16px;border-radius:12px;border:1px solid var(--line);background:var(--card)}
+.msg p{margin:0 0 10px}
+form{display:flex;gap:8px;margin-top:10px}
+input[type=text]{flex:1;min-width:0;border:1px solid var(--line);border-radius:8px;padding:10px 12px;background:var(--card);min-height:44px}
+.pick{display:block;width:100%;text-align:left;margin-top:6px}
+.sk{height:120px;border-radius:12px;background:var(--past);margin-bottom:14px;animation:p 1.2s infinite alternate}
+@keyframes p{to{opacity:.5}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+.note{font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div class="loc" id="loc">Finding location…</div><button class="btn" id="chg">Change</button></div>
+ <div id="search" hidden></div>
+ <div class="seg" style="margin-bottom:12px">
+  <button class="btn" id="uT" aria-pressed="false"></button>
+  <button class="btn" id="uH" aria-pressed="false"></button>
+ </div>
+ <div id="out" aria-live="polite"></div>
+ <div class="key" id="key"></div>
+ <p class="note">Forecast: Open-Meteo. Ratings are estimates from humidity, wind, sun and temperature; rain overrides them.</p>
+</main>
+<script>
+var F_COUNTRIES=['US','LR','MM','BS','BZ','KY','PW','FM','MH'];
+var H12_COUNTRIES=['US','CA','AU','IN','PH','NZ','EG','SA'];
+var state={loc:null,t:'C',h24:true,days:null,sel:{}};
+var $=function(s){return document.querySelector(s)};
+var LAB={good:'✓',slow:'~',poor:'✕',rain:'☂'};
+var NAME={good:'Good',slow:'Slow',poor:'Poor',rain:'Rain'};
+
+function clamp(x){return Math.max(0,Math.min(1,x))}
+function classify(o){
+  if(o.precip>=0.1||o.prob>=40)return{cls:'rain',reason:o.precip>=0.1?'Rain':'Rain likely',score:0};
+  var f={Humid:1-clamp((o.rh-40)/50),'Little wind':clamp(o.wind/15),'Little sun':clamp(o.rad/600),Cold:clamp((o.temp-2)/18)};
+  var s=f.Humid*.45+f['Little wind']*.2+f['Little sun']*.2+f.Cold*.15;
+  var cls=o.temp<=0?'poor':s>=.6?'good':s>=.35?'slow':'poor';
+  var w=null,m=2;for(var k in f){if(f[k]<m){m=f[k];w=k}}
+  return{cls:cls,reason:cls==='good'?'':w,score:s};
+}
+function runs(hrs,ok){
+  var best=null,cur=null;
+  hrs.forEach(function(x){
+    if(!x.past&&ok(x.cls)){if(cur&&x.h===cur.end)cur.end=x.h+1;else cur={start:x.h,end:x.h+1};
+      if(!best||cur.end-cur.start>best.end-best.start)best={start:cur.start,end:cur.end}}
+    else cur=null});
+  return best;
+}
+function analyseDay(hrs){
+  var fut=hrs.filter(function(x){return!x.past});
+  if(!hrs.length)return{kind:'none'};
+  if(!fut.length)return{kind:'over'};
+  var best=runs(hrs,function(c){return c==='good'}),type='good';
+  if(!best){best=runs(hrs,function(c){return c==='good'||c==='slow'});type='slow'}
+  if(!best)return{kind:'none'};
+  var r=fut.filter(function(x){return x.cls==='rain'&&x.h>=best.start})[0];
+  return{kind:type,start:best.start,end:best.end,bringIn:r?r.h:null};
+}
+function fmtH(h){return state.h24?(h<10?'0':'')+h+':00':(h%12||12)+(h<12?' am':' pm')}
+function fmtT(c){return state.t==='F'?Math.round(c*9/5+32)+'°F':Math.round(c)+'°C'}
+function fmtW(k){return state.t==='F'?Math.round(k*.621)+' mph':Math.round(k)+' km/h'}
+
+function parse(d){
+  var tz=d.timezone,now=new Date().toLocaleString('sv-SE',{timeZone:tz});
+  var today=now.slice(0,10),nowH=+now.slice(11,13),h=d.hourly,out=[];
+  d.daily.time.slice(0,2).forEach(function(date,i){
+    var sr=new Date(d.daily.sunrise[i]),ss=new Date(d.daily.sunset[i]);
+    var a=+d.daily.sunrise[i].slice(11,13)+(+d.daily.sunrise[i].slice(14,16)>0?1:0);
+    var b=+d.daily.sunset[i].slice(11,13);
+    var hrs=[];
+    h.time.forEach(function(t,j){
+      if(t.slice(0,10)!==date)return;var H=+t.slice(11,13);if(H<a||H>=b)return;
+      var o={temp:h.temperature_2m[j],rh:h.relative_humidity_2m[j],wind:h.wind_speed_10m[j],rad:h.shortwave_radiation[j],precip:h.precipitation[j],prob:h.precipitation_probability[j]||0};
+      if([o.temp,o.rh,o.wind,o.rad,o.precip].some(function(v){return v==null}))return;
+      var c=classify(o);hrs.push({h:H,cls:c.cls,reason:c.reason,o:o,past:date===today&&H<nowH});
+    });
+    out.push({date:date,label:i===0?'Today':'Tomorrow',hrs:hrs});
+  });
+  return out;
+}
+function groups(hrs){
+  var g=[];hrs.forEach(function(x){
+    if(x.past||x.cls==='good')return;
+    var l=g[g.length-1];
+    if(l&&l.reason===x.reason&&l.end===x.h)l.end=x.h+1;else g.push({start:x.h,end:x.h+1,reason:x.reason});
+  });return g;
+}
+function el(t,c,txt){var e=document.createElement(t);if(c)e.className=c;if(txt!=null)e.textContent=txt;return e}
+
+function render(){
+  var out=$('#out');out.textContent='';
+  if(!state.days)return;
+  state.days.forEach(function(day,di){
+    var a=analyseDay(day.hrs),card=el('section','card');
+    card.appendChild(el('p','day',day.label));
+    var t;
+    if(a.kind==='over')t='Day is over';
+    else if(a.kind==='none')t='No drying window';
+    else{t=(a.kind==='good'?'Best window ':'Slow drying only, ')+fmtH(a.start)+'–'+fmtH(a.end);
+      if(a.bringIn!=null)t+='. Bring in by '+fmtH(a.bringIn)+' (rain).'}
+    card.appendChild(el('h2','head',t));
+    var bar=el('div','bar');bar.setAttribute('role','group');bar.setAttribute('aria-label',day.label+' hourly drying ratings');
+    var det=el('div','det');
+    day.hrs.forEach(function(x){
+      var b=el('button','blk '+(x.past?'past':x.cls),x.past?'':LAB[x.cls]);
+      b.setAttribute('aria-pressed',state.sel[di]===x.h?'true':'false');
+      b.setAttribute('aria-label',fmtH(x.h)+': '+(x.past?'past':NAME[x.cls]+(x.reason?', '+x.reason:'')));
+      b.onclick=function(){state.sel[di]=x.h;render()};
+      bar.appendChild(b);
+      if(state.sel[di]===x.h)det.textContent=fmtH(x.h)+' · '+(x.past?'past':NAME[x.cls]+(x.reason?' ('+x.reason+')':''))+' · '+fmtT(x.o.temp)+' · humidity '+Math.round(x.o.rh)+'% · wind '+fmtW(x.o.wind)+(x.o.prob?' · rain chance '+x.o.prob+'%':'');
+    });
+    card.appendChild(bar);
+    if(day.hrs.length){var ax=el('div','axis');ax.appendChild(el('span',null,fmtH(day.hrs[0].h)));ax.appendChild(el('span',null,fmtH(day.hrs[day.hrs.length-1].h+1)));card.appendChild(ax)}
+    var g=groups(day.hrs);
+    if(g.length){var ul=el('ul','why');g.slice(0,5).forEach(function(x){ul.appendChild(el('li',null,fmtH(x.start)+'–'+fmtH(x.end)+': '+x.reason))});card.appendChild(ul)}
+    card.appendChild(det);out.appendChild(card);
+  });
+}
+function renderKey(){
+  var k=$('#key');k.textContent='';
+  [['good','Good'],['slow','Slow'],['poor','Poor'],['rain','Rain']].forEach(function(p){
+    var s=el('span');var sw=el('span','sw',LAB[p[0]]);sw.style.background='var(--'+p[0]+')';if(p[0]==='slow')sw.style.color='#201600';
+    s.appendChild(sw);s.appendChild(document.createTextNode(p[1]));k.appendChild(s)});
+}
+function renderUnits(){
+  $('#uT').textContent=state.t==='C'?'°C':'°F';$('#uH').textContent=state.h24?'24h':'12h';
+  $('#uT').setAttribute('aria-label','Temperature unit, '+(state.t==='C'?'Celsius':'Fahrenheit')+'. Tap to switch');
+  $('#uH').setAttribute('aria-label','Clock, '+(state.h24?'24 hour':'12 hour')+'. Tap to switch');
+}
+function message(text,retry){
+  var out=$('#out');out.textContent='';var m=el('div','msg');m.appendChild(el('p',null,text));
+  if(retry){var b=el('button','btn','Try again');b.onclick=load;m.appendChild(b)}
+  out.appendChild(m);
+}
+function skeleton(){var o=$('#out');o.textContent='';o.appendChild(el('div','sk'));o.appendChild(el('div','sk'))}
+
+function setUnitsFor(cc){
+  cc=(cc||'').toUpperCase();
+  try{var s=JSON.parse(localStorage.getItem('dw_units')||'null');if(s){state.t=s.t;state.h24=s.h24;return}}catch(e){}
+  state.t=F_COUNTRIES.indexOf(cc)>=0?'F':'C';state.h24=H12_COUNTRIES.indexOf(cc)<0;
+}
+function saveUnits(){try{localStorage.setItem('dw_units',JSON.stringify({t:state.t,h24:state.h24}))}catch(e){}}
+function saveLoc(){try{localStorage.setItem('dw_loc',JSON.stringify(state.loc))}catch(e){}}
+
+function fetchJson(url){
+  var c=new AbortController(),to=setTimeout(function(){c.abort()},10000);
+  return fetch(url,{signal:c.signal}).then(function(r){clearTimeout(to);if(!r.ok)throw new Error('http '+r.status);return r.json()});
+}
+function load(){
+  if(!state.loc)return;
+  $('#loc').textContent=state.loc.name;skeleton();
+  var u='https://api.open-meteo.com/v1/forecast?latitude='+state.loc.lat+'&longitude='+state.loc.lon+
+   '&hourly=temperature_2m,relative_humidity_2m,wind_speed_10m,shortwave_radiation,precipitation,precipitation_probability&daily=sunrise,sunset&forecast_days=2&timezone=auto';
+  fetchJson(u).then(function(d){
+    state.days=parse(d);state.sel={};render();
+  }).catch(function(){
+    state.days=null;
+    message(navigator.onLine===false?'You are offline. Connect and try again.':'Could not load the forecast. Check your connection and try again.',true);
+  });
+}
+function setLoc(l){state.loc=l;saveLoc();$('#search').hidden=true;load()}
+
+function showSearch(msg){
+  var s=$('#search');s.hidden=false;s.textContent='';
+  var m=el('div','msg');
+  if(msg)m.appendChild(el('p',null,msg));
+  m.appendChild(el('p',null,'Enter a town or postcode, or coordinates like 51.5, -0.12.'));
+  var f=document.createElement('form'),i=document.createElement('input');
+  i.type='text';i.setAttribute('aria-label','Town or coordinates');i.autocomplete='off';
+  var b=el('button','btn','Search');b.type='submit';f.appendChild(i);f.appendChild(b);m.appendChild(f);
+  var res=el('div');res.setAttribute('aria-live','polite');m.appendChild(res);
+  var g=el('button','btn pick','Use my device location');g.type='button';g.onclick=locate;m.appendChild(g);
+  f.onsubmit=function(e){
+    e.preventDefault();var q=i.value.trim();if(!q)return;res.textContent='Searching…';
+    var c=q.match(/^(-?\d+(\.\d+)?)\s*[, ]\s*(-?\d+(\.\d+)?)$/);
+    if(c){var la=+c[1],lo=+c[3];if(Math.abs(la)>90||Math.abs(lo)>180){res.textContent='Coordinates out of range. Latitude is -90 to 90, longitude -180 to 180.';return}
+      setUnitsFor('');renderUnits();return setLoc({lat:la,lon:lo,name:la.toFixed(2)+', '+lo.toFixed(2)})}
+    fetchJson('https://geocoding-api.open-meteo.com/v1/search?count=5&name='+encodeURIComponent(q)).then(function(d){
+      res.textContent='';
+      if(!d.results||!d.results.length){res.textContent='No place found for “'+q+'”. Check the spelling or try a nearby town.';return}
+      d.results.forEach(function(p){
+        var n=[p.name,p.admin1,p.country].filter(Boolean).join(', ');
+        var bt=el('button','btn pick',n);bt.onclick=function(){setUnitsFor(p.country_code);renderUnits();setLoc({lat:p.latitude,lon:p.longitude,name:n,cc:p.country_code})};res.appendChild(bt)});
+    }).catch(function(){res.textContent='Search failed. Check your connection and try again.'});
+  };
+  s.appendChild(m);i.focus();
+}
+function locate(){
+  if(!navigator.geolocation){showSearch('This device cannot share its location.');return}
+  $('#loc').textContent='Finding location…';
+  navigator.geolocation.getCurrentPosition(function(p){
+    var cc=(navigator.language||'').split('-')[1]||'';setUnitsFor(cc);renderUnits();
+    setLoc({lat:+p.coords.latitude.toFixed(3),lon:+p.coords.longitude.toFixed(3),name:'Your location ('+p.coords.latitude.toFixed(2)+', '+p.coords.longitude.toFixed(2)+')',cc:cc});
+  },function(err){
+    $('#loc').textContent='No location set';
+    showSearch(err&&err.code===1?'Location access is blocked. Type a place instead, or allow location in browser settings.':'Could not get your location. Type a place instead.');
+  },{timeout:10000,maximumAge:600000});
+}
+if(typeof document!=='undefined'&&typeof module==='undefined'){
+  $('#chg').onclick=function(){showSearch()};
+  $('#uT').onclick=function(){state.t=state.t==='C'?'F':'C';saveUnits();renderUnits();render()};
+  $('#uH').onclick=function(){state.h24=!state.h24;saveUnits();renderUnits();render()};
+  renderKey();
+  var saved=null;try{saved=JSON.parse(localStorage.getItem('dw_loc')||'null')}catch(e){}
+  if(saved&&saved.lat!=null){state.loc=saved;setUnitsFor(saved.cc);renderUnits();load()}
+  else{setUnitsFor((navigator.language||'').split('-')[1]||'');renderUnits();locate()}
+}
+if(typeof module!=='undefined')module.exports={classify:classify,analyseDay:analyseDay};
+</script>
+</body>
+</html>
