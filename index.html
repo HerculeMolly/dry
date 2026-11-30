@@ -820,6 +820,7 @@
     } catch(e){}
   }
   function showError(msg) {
+    // fixed template literal
     state.loading = false;
     $('cards').innerHTML = `<div class="error-box">${msg}<br><button onclick="location.reload()">Retry</button></div>`;
   }
