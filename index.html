@@ -87,7 +87,7 @@
   .hour-btn.am { color: #1565c0; }
   .hour-btn.pm { color: #6a1b9a; }
   .hour-btn.selected { background: var(--sel); color: #fff !important; border-color: var(--sel); }
-  .hour-btn.past { opacity: 0.4; background: #eee; }
+  .hour-btn.past { opacity: 0.4; background: #eee; } /* still tappable for Tomorrow */
   .meta-row {
     display: flex; align-items: center; justify-content: space-between;
     padding: 4px 12px; font-size: 13px; color: var(--muted);
@@ -122,28 +122,21 @@
   .metric .lbl { color: var(--muted); font-size: 11px; }
   .metric.missing .val { color: var(--grey); }
   .rating-strip-wrap {
-    margin: 22px 0 6px;   /* extra top space so the arrow sits clearly above Today’s strip */
-    position: relative;
+    margin: 8px 0 4px;
   }
   .rating-strip {
-    display: flex;
-    height: 16px;
-    gap: 1px;
-    border-radius: 3px;
-    overflow: hidden;
+    display: flex; height: 14px; gap: 1px; border-radius: 3px; overflow: hidden;
   }
   .rating-strip .seg {
-    flex: 1;
-    min-width: 0;
+    flex: 1; min-width: 0;
   }
-  .rating-strip .seg.past {
-    opacity: 0.35;
-  }
+  .rating-strip .seg.past { opacity: 0.35; }
   .hour-labels {
     display: flex;
-    margin: 2px 0;
-    height: 16px;
-    align-items: center;
+    margin: 0;
+    height: 18px;
+    align-items: flex-end;
+    padding-bottom: 1px;
   }
   .hour-labels span {
     flex: 1;
@@ -154,16 +147,14 @@
     position: relative;
     padding-left: 1px;
   }
-  /* Arrow sits above the Today strip */
   .hour-labels span.now::before {
     content: "▼";
     position: absolute;
     left: 0;
-    top: -30px;          /* high enough to clear the Today colour strip */
-    font-size: 14px;
+    top: -14px;
+    font-size: 12px;
     color: #000;
     line-height: 1;
-    z-index: 5;
   }
   .expander {
     display: none; position: absolute; left: 8px; right: 8px; top: 110px;
@@ -214,7 +205,7 @@
   <div class="loc-bar">
     <button class="loc-btn" id="btnLoc" title="Location">📍</button>
     <button class="set-btn" id="btnSet" title="Settings">⚙️</button>
-    <button class="info-btn" id="btnInfo" title="Info">ℹ️</button>
+    <button class="info-btn" id="btnInfo" titletitle="Info">ℹ️</button>
   </div>
 
   <div class="hours" id="hourRow"></div>
@@ -238,7 +229,6 @@
       <div class="rating-strip" id="todayStrip"></div>
       <div class="hour-labels" id="hourLabels"></div>
       <div class="rating-strip" id="tomStrip"></div>
-
     </div>
 
     <div class="card" id="tomorrowCard">
@@ -316,7 +306,7 @@
     error: null
   };
 
-  const HOURS = [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]; // start from 5 to reduce clutter
+  const HOURS = [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19];
   const i18n = {
     en: { today:'Today', tomorrow:'Tomorrow', now:'Now', peak:'peak', setLoc:'Set Location', useMy:'Use my location', yard:'Yard override used' },
     fr: { today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic', setLoc:'Définir', useMy:'Ma position', yard:'Ajustement jardin' },
@@ -358,8 +348,6 @@
   }
 
   // Expanders
-  function closeAll() {
-
   function closeAll() {
     ['expLoc','expSet','expInfo'].forEach(id => $(id).classList.remove('open'));
     ['btnLoc','btnSet','btnInfo'].forEach(id => $(id).classList.remove('active'));
@@ -450,13 +438,7 @@
     }
     showLoading('Looking up place…');
     try {
-      // Try with and without country hint for better UK results
-      let searchUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`;
-      if (!q.includes(',') && !/^\d/.test(q)) {
-        // bias toward UK for single-word or short queries
-        searchUrl += `&countryCode=GB`;
-      }
-      const res = await fetch(searchUrl, { signal: AbortSignal.timeout(10000) });
+      const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`, { signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error('lookup failed');
       const data = await res.json();
       if (!data.results || !data.results.length) {
@@ -480,8 +462,6 @@
         box.innerHTML = results.map(r => {
           const label = `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}, ${r.country || ''}`;
           return `<button style="width:100%;text-align:left;margin:4px 0;height:auto;padding:8px;border-radius:8px;border:1px solid #ddd;background:#f9f9f9" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${label}">${label}</button>`;
-        }).join('');
-
         }).join('');
         box.querySelectorAll('button').forEach(b => b.onclick = () => {
           state.lat = +b.dataset.lat; state.lon = +b.dataset.lon;
@@ -603,8 +583,6 @@
     if (!sym) return 0;
     if (/rain|sleet|snow|drizzle|shower|thunder|storm/i.test(sym)) return 61;
     if (/fog|mist/i.test(sym)) return 45;
-
-    if (/fog|mist/i.test(sym)) return 45;
     return 0;
   }
 
@@ -685,16 +663,11 @@
     const e = state.data[day] && state.data[day][hour];
     const rEl = $(ratingId);
     const mEl = $(metricsId);
-    const nowH = new Date().getHours();
-    const isPastToday = (day === 'today' && nowH >= 5 && nowH <= 19 && hour < nowH);
-
-    if (!e || isPastToday) {
-      rEl.textContent = isPastToday ? '—' : '—';
+    if (!e) {
+      rEl.textContent = '—';
       rEl.className = 'rating-circle';
       rEl.style.background = '#ccc';
-      mEl.innerHTML = isPastToday
-        ? '<div class="metric missing"><span class="val">—</span><span class="lbl">past</span></div>'
-        : '<div class="metric missing"><span class="val">X</span><span class="lbl">no data</span></div>';
+      mEl.innerHTML = '<div class="metric missing"><span class="val">X</span><span class="lbl">no data</span></div>';
       return;
     }
     let r = applyYard(e.rating);
@@ -724,8 +697,6 @@
   function renderBars() {
     const nowH = new Date().getHours();
     const todayStrip = $('todayStrip');
-    const tomStrip = $('tomStrip');
-
     const tomStrip = $('tomStrip');
     const labels = $('hourLabels');
     if (!todayStrip || !tomStrip || !labels) return;
@@ -820,7 +791,6 @@
     } catch(e){}
   }
   function showError(msg) {
-    // fixed template literal
     state.loading = false;
     $('cards').innerHTML = `<div class="error-box">${msg}<br><button onclick="location.reload()">Retry</button></div>`;
   }
