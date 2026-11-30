@@ -118,7 +118,6 @@
     display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; text-align: center;
   }
   .metric { font-size: 13px; }
-
   .metric .val { font-weight: 700; font-size: 15px; display: block; }
   .metric .lbl { color: var(--muted); font-size: 11px; }
   .metric.missing .val { color: var(--grey); }
@@ -359,6 +358,8 @@
   }
 
   // Expanders
+  function closeAll() {
+
   function closeAll() {
     ['expLoc','expSet','expInfo'].forEach(id => $(id).classList.remove('open'));
     ['btnLoc','btnSet','btnInfo'].forEach(id => $(id).classList.remove('active'));
