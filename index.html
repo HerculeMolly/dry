@@ -100,8 +100,13 @@
   }
   .hour-btn.am { color: #0d47a1; }
   .hour-btn.pm { color: #4a148c; }
-  .hour-btn.selected { background: var(--sel); color: #fff !important; border-color: var(--sel); }
-  .hour-btn.past { opacity: 0.45; background: #eee; }
+  .hour-btn.past { opacity: 0.45; background: #eee; color: #555; }
+  .hour-btn.selected {
+    background: var(--sel) !important;
+    color: #fff !important;
+    border-color: var(--sel) !important;
+    opacity: 1 !important;
+  }
   .card-sub {
     font-size: 11px;
     font-weight: 500;
@@ -113,24 +118,25 @@
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    padding: 4px 8px;
+    padding: 4px 6px 4px 4px;
     font-size: 12px;
     color: var(--muted);
-    gap: 4px;
+    gap: 6px;
   }
   .meta-left {
     display: flex;
     align-items: center;
-    gap: 2px;
+    gap: 1px;
     min-width: 0;
+    margin-left: -2px;
   }
   .meta-left #timestamp {
     font-size: 11px;
     white-space: nowrap;
   }
   .meta-left #btnRefresh {
-    font-size: 14px;
-    padding: 0 2px;
+    font-size: 13px;
+    padding: 0 1px;
     flex-shrink: 0;
   }
   .meta-row .time-sel {
