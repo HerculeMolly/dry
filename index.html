@@ -179,12 +179,13 @@
     position: relative;
     padding-left: 1px;
   }
-  /* Arrow sits above the Today strip */
+  /* Arrow sits above the centre of the current time slot */
   .hour-labels span.now::before {
     content: "▼";
     position: absolute;
-    left: 0;
-    top: -30px;          /* high enough to clear the Today colour strip */
+    left: 50%;
+    transform: translateX(-50%);
+    top: -30px;
     font-size: 14px;
     color: #000;
     line-height: 1;
@@ -245,7 +246,10 @@
   <div class="hours" id="hourRow"></div>
 
   <div class="meta-row">
-    <span id="timestamp">—</span>
+    <span>
+      <span id="timestamp">—</span>
+      <button id="btnRefresh" title="Refresh" style="border:none;background:none;font-size:16px;cursor:pointer;padding:0 4px;vertical-align:middle">🔄</button>
+    </span>
     <span class="time-sel" id="selectedRange">—</span>
     <span class="yard-badge" id="yardBadge" style="display:none">Yard override used</span>
   </div>
@@ -346,7 +350,7 @@
     error: null
   };
 
-  const HOURS = [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]; // start from 5 to reduce clutter
+  const HOURS = [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]; // 4 is shown in colour strip but label is hidden
   const i18n = {
     en: { today:'Today', tomorrow:'Tomorrow', now:'Now', peak:'peak', setLoc:'Set Location', useMy:'Use my location', yard:'Yard override used' },
     fr: { today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic', setLoc:'Définir', useMy:'Ma position', yard:'Ajustement jardin' },
@@ -460,6 +464,7 @@
   $('setLocBtn').onclick = () => searchLocation($('locInput').value.trim());
   $('geoBtn').onclick = () => getGeo();
   $('locInput').onkeydown = e => { if (e.key === 'Enter') searchLocation($('locInput').value.trim()); };
+  $('btnRefresh').onclick = () => { if (state.lat != null) fetchWeather(); };
 
   async function getGeo() {
     if (!navigator.geolocation) {
@@ -792,9 +797,9 @@
       }
       todayStrip.appendChild(tSeg);
 
-      // Label
+      // Label (hide the number 4)
       const lab = document.createElement('span');
-      lab.textContent = h;
+      lab.textContent = (h === 4) ? '' : h;
       if (h === nowH) lab.classList.add('now');
       labels.appendChild(lab);
 
@@ -872,8 +877,8 @@
   }
 
   // Init
-  buildHours();
-  loadSettings();
+  loadSettings();          // load first so state.hour12 is correct
+  buildHours();            // then build buttons using the loaded setting
   updateYardUI();
   if (state.lat != null) {
     fetchWeather();
