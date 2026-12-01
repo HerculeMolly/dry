@@ -105,25 +105,51 @@
     display: grid;
     grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    padding: 4px 12px;
-    font-size: 13px;
+    padding: 4px 8px;
+    font-size: 12px;
     color: var(--muted);
+    gap: 4px;
+  }
+  .meta-left {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    min-width: 0;
+  }
+  .meta-left #timestamp {
+    font-size: 11px;
+    white-space: nowrap;
+  }
+  .meta-left #btnRefresh {
+    font-size: 14px;
+    padding: 0 2px;
+    flex-shrink: 0;
   }
   .meta-row .time-sel {
     justify-self: center;
     font-weight: 700;
+    font-size: 12px;
     color: var(--text);
     border: 2px solid var(--sel);
     border-radius: 8px;
-    padding: 2px 10px;
+    padding: 2px 8px;
     background: #e3f2fd;
+    transition: transform 0.15s ease;
+  }
+  .meta-row .time-sel.pulse {
+    transform: scale(1.08);
   }
   .meta-row .yard-badge {
     justify-self: end;
   }
   .yard-badge {
-    background: #c62828; color: #fff; font-size: 11px; font-weight: 600;
-    padding: 3px 8px; border-radius: 6px;
+    background: #c62828;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    padding: 2px 6px;
+    border-radius: 6px;
+    white-space: nowrap;
   }
   .cards { padding: 6px 10px; display: flex; flex-direction: column; gap: 8px; flex: 1; }
   .card {
@@ -137,6 +163,10 @@
     width: 48px; height: 48px; border-radius: 50%; color: #fff;
     font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
+    box-shadow:
+      inset 0 2px 3px rgba(255,255,255,0.35),
+      inset 0 -2px 3px rgba(0,0,0,0.18),
+      0 1px 3px rgba(0,0,0,0.2);
   }
   .card-title { font-size: 18px; font-weight: 700; }
   .metrics {
@@ -152,17 +182,31 @@
   }
   .rating-strip {
     display: flex;
-    height: 16px;
+    height: 18px;
     gap: 1px;
-    border-radius: 3px;
-    overflow: hidden;
+    border-radius: 4px;
+    overflow: visible;
   }
   .rating-strip .seg {
     flex: 1;
     min-width: 0;
+    border-radius: 2px;
+    box-shadow:
+      inset 0 1px 1px rgba(255,255,255,0.35),
+      inset 0 -1px 1px rgba(0,0,0,0.15);
+    transition: box-shadow 0.15s ease, transform 0.15s ease;
   }
   .rating-strip .seg.past {
     opacity: 0.35;
+    box-shadow: none;
+  }
+  .rating-strip .seg.selected {
+    box-shadow:
+      inset 0 1px 1px rgba(255,255,255,0.45),
+      inset 0 -1px 1px rgba(0,0,0,0.2),
+      0 0 0 2px #1976d2;
+    transform: scaleY(1.15);
+    z-index: 2;
   }
   .hour-labels {
     display: flex;
@@ -251,12 +295,12 @@
   <div class="hours" id="hourRow"></div>
 
   <div class="meta-row">
-    <span>
+    <div class="meta-left">
       <span id="timestamp">—</span>
-      <button id="btnRefresh" title="Refresh" style="border:none;background:none;font-size:16px;cursor:pointer;padding:0 4px;vertical-align:middle">🔄</button>
-    </span>
+      <button id="btnRefresh" title="Refresh" style="border:none;background:none;cursor:pointer;line-height:1">🔄</button>
+    </div>
     <span class="time-sel" id="selectedRange">—</span>
-    <span class="yard-badge" id="yardBadge" style="display:none">Yard override used</span>
+    <span class="yard-badge" id="yardBadge" style="display:none"></span>
   </div>
 
   <div class="cards" id="cards">
@@ -401,12 +445,24 @@
   }
 
   function selectHour(h) {
+    const changed = state.selectedHour !== h;
     state.selectedHour = h;
     document.querySelectorAll('.hour-btn').forEach(b => {
       b.classList.toggle('selected', +b.dataset.hour === h);
     });
     updateNowArrowDim(h);
     renderMetrics();
+    renderBars(); // refresh selected highlight on strips
+    // short pulse on the time pill when hour changes
+    if (changed) {
+      const pill = $('selectedRange');
+      if (pill) {
+        pill.classList.remove('pulse');
+        void pill.offsetWidth;
+        pill.classList.add('pulse');
+        setTimeout(() => pill.classList.remove('pulse'), 180);
+      }
+    }
   }
 
   function updateNowArrowDim(selectedH) {
@@ -474,7 +530,14 @@
     if (state.yard === -1) $('yardMinus').classList.add('active');
     else if (state.yard === 1) $('yardPlus').classList.add('active');
     else $('yardZero').classList.add('active');
-    $('yardBadge').style.display = state.yard !== 0 ? 'inline' : 'none';
+    const badge = $('yardBadge');
+    if (state.yard === 0) {
+      badge.style.display = 'none';
+      badge.textContent = '';
+    } else {
+      badge.style.display = 'inline';
+      badge.textContent = state.yard > 0 ? 'Override +1' : 'Override -1';
+    }
   }
 
   // Location
@@ -745,9 +808,15 @@
       b.classList.toggle('past', isPast);
     });
     selectHour(def);
-    // timestamp
+    // timestamp (manual format – never includes "at")
     const ts = state.fetchedAt ? new Date(state.fetchedAt) : new Date();
-    $('timestamp').textContent = ts.toLocaleString(undefined, { hour:'2-digit', minute:'2-digit', day:'2-digit', month:'short', year:'2-digit' }).toLowerCase();
+    const dd = String(ts.getDate()).padStart(2,'0');
+    const mons = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+    const mon = mons[ts.getMonth()];
+    const yy = String(ts.getFullYear()).slice(-2);
+    const hh = String(ts.getHours()).padStart(2,'0');
+    const mm = String(ts.getMinutes()).padStart(2,'0');
+    $('timestamp').textContent = `${dd} ${mon} ${yy}, ${hh}:${mm}`;
     // location name
     $('locName').textContent = state.place || 'Set location';
     renderBars();
@@ -841,6 +910,7 @@
     labels.style.background = `linear-gradient(to right, #eee 0%, #eee ${p1}%, #ffcc80 ${p1}%, #fff9c4 50%, #ffcc80 ${p2}%, #eee ${p2}%, #eee 100%)`;
     labels.style.borderRadius = '4px';
 
+    const selH = state.selectedHour;
     HOURS.forEach(h => {
       // Today segment – grey if past or outside daylight
       const tSeg = document.createElement('div');
@@ -848,7 +918,7 @@
       const tEntry = state.data.today && state.data.today[h];
       const wholeTodayPast = (nowH > 19 || nowH < 4);
       const tPast = wholeTodayPast || (nowH >= 4 && nowH <= 19 && h < nowH);
-      const tNight = (h + 1 <= riseT || h >= setT); // whole hour outside daylight
+      const tNight = (h + 1 <= riseT || h >= setT);
       if (tPast || tNight || !tEntry) {
         tSeg.style.background = '#ccc';
         tSeg.classList.add('past');
@@ -856,12 +926,12 @@
         const r = applyYard(tEntry.rating);
         tSeg.style.background = getComputedStyle(document.documentElement).getPropertyValue('--r'+r) || '#999';
       }
+      if (h === selH) tSeg.classList.add('selected');
       todayStrip.appendChild(tSeg);
 
       // Label (hide the number 4)
       const lab = document.createElement('span');
       lab.textContent = (h === 4) ? '' : h;
-      // Arrow on current hour if inside range, otherwise on sunrise hour
       const arrowHour = (nowH >= 4 && nowH <= 19) ? nowH : Math.floor((state.data.meta && state.data.meta.sunriseToday) || 7);
       if (h === arrowHour) lab.classList.add('now');
       labels.appendChild(lab);
@@ -877,6 +947,7 @@
         const r = applyYard(mEntry.rating);
         mSeg.style.background = getComputedStyle(document.documentElement).getPropertyValue('--r'+r) || '#999';
       }
+      if (h === selH) mSeg.classList.add('selected');
       tomStrip.appendChild(mSeg);
     });
     // Keep arrow dim state correct after re-render
