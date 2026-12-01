@@ -13,7 +13,7 @@
     --card: #f8f9fa;
     --r1: #c62828; /* brick */
     --r2: #d84315; /* brick */
-    --r3: #ef6c00; /* orange */
+    --r3: #ffb300; /* lighter orange for better distinction */
     --r4: #2e7d32; /* green */
     --r5: #1b5e20; /* green */
     --sel: #1976d2;
@@ -52,18 +52,23 @@
     white-space: nowrap;
     min-width: 0;
   }
-  .rating-dots { display: flex; gap: 3px; flex-shrink: 0; }
+  .rating-dots { display: flex; gap: 0; flex-shrink: 0; }
   .rating-dots span {
-    width: 20px; height: 20px; border-radius: 50%;
-    font-size: 10px; font-weight: 700; color: #fff;
+    width: 18px; height: 18px; border-radius: 50%;
+    font-size: 9px; font-weight: 700; color: #fff;
     display: flex; align-items: center; justify-content: center;
+    margin-left: -2px;
   }
+  .rating-dots span:first-child { margin-left: 0; }
   .r1 { background: var(--r1); }
   .r2 { background: var(--r2); }
   .r3 { background: var(--r3); color: #fff !important; }
   .r4 { background: var(--r4); }
   .r5 { background: var(--r5); }
-  .app-icon { width: 32px; height: 32px; border-radius: 8px; background: #fff; border: 1px solid var(--border); display: flex; align-items: center; justify-content: center; font-size: 18px; flex-shrink: 0; }
+  .app-icon { width: 36px; height: 36px; border-radius: 8px; overflow: hidden; flex-shrink: 0; }
+  .app-icon img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .footer-logo { width: 36px; height: 36px; border-radius: 50%; overflow: hidden; }
+  .footer-logo img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .loc-bar {
     display: flex; gap: 6px; padding: 0 12px 8px;
   }
@@ -77,7 +82,15 @@
     display: flex; flex-direction: column; gap: 4px; padding: 0 8px 6px;
   }
   .hours-row {
-    display: flex; gap: 3px; justify-content: center;
+    display: flex; gap: 3px; align-items: center;
+  }
+  .hours-label {
+    width: 28px;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-align: right;
+    flex-shrink: 0;
   }
   .hour-btn {
     width: 38px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
@@ -89,12 +102,24 @@
   .hour-btn.selected { background: var(--sel); color: #fff !important; border-color: var(--sel); }
   .hour-btn.past { opacity: 0.4; background: #eee; } /* still tappable for Tomorrow */
   .meta-row {
-    display: flex; align-items: center; justify-content: space-between;
-    padding: 4px 12px; font-size: 13px; color: var(--muted);
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    padding: 4px 12px;
+    font-size: 13px;
+    color: var(--muted);
   }
-  .time-sel {
-    font-weight: 700; color: var(--text); border: 2px solid var(--sel);
-    border-radius: 8px; padding: 2px 8px; background: #e3f2fd;
+  .meta-row .time-sel {
+    justify-self: center;
+    font-weight: 700;
+    color: var(--text);
+    border: 2px solid var(--sel);
+    border-radius: 8px;
+    padding: 2px 10px;
+    background: #e3f2fd;
+  }
+  .meta-row .yard-badge {
+    justify-self: end;
   }
   .yard-badge {
     background: #c62828; color: #fff; font-size: 11px; font-weight: 600;
@@ -122,21 +147,28 @@
   .metric .lbl { color: var(--muted); font-size: 11px; }
   .metric.missing .val { color: var(--grey); }
   .rating-strip-wrap {
-    margin: 8px 0 4px;
+    margin: 22px 0 6px;   /* extra top space so the arrow sits clearly above Today’s strip */
+    position: relative;
   }
   .rating-strip {
-    display: flex; height: 14px; gap: 1px; border-radius: 3px; overflow: hidden;
+    display: flex;
+    height: 16px;
+    gap: 1px;
+    border-radius: 3px;
+    overflow: hidden;
   }
   .rating-strip .seg {
-    flex: 1; min-width: 0;
+    flex: 1;
+    min-width: 0;
   }
-  .rating-strip .seg.past { opacity: 0.35; }
+  .rating-strip .seg.past {
+    opacity: 0.35;
+  }
   .hour-labels {
     display: flex;
-    margin: 0;
-    height: 18px;
-    align-items: flex-end;
-    padding-bottom: 1px;
+    margin: 2px 0;
+    height: 16px;
+    align-items: center;
   }
   .hour-labels span {
     flex: 1;
@@ -147,14 +179,16 @@
     position: relative;
     padding-left: 1px;
   }
+  /* Arrow sits above the Today strip */
   .hour-labels span.now::before {
     content: "▼";
     position: absolute;
     left: 0;
-    top: -14px;
-    font-size: 12px;
+    top: -30px;          /* high enough to clear the Today colour strip */
+    font-size: 14px;
     color: #000;
     line-height: 1;
+    z-index: 5;
   }
   .expander {
     display: none; position: absolute; left: 8px; right: 8px; top: 110px;
@@ -199,7 +233,7 @@
     <div class="rating-dots">
       <span class="r1">1</span><span class="r2">2</span><span class="r3">3</span><span class="r4">4</span><span class="r5">5</span>
     </div>
-    <div class="app-icon" id="appLogo">👕</div>
+    <div class="app-icon" id="appLogo"><img src="cat-hanging.png" alt="WashDry"></div>
   </header>
 
   <div class="loc-bar">
@@ -267,6 +301,10 @@
       <button data-lang="de">DE</button>
       <button data-lang="es">ES</button>
     </div>
+    <div class="unit-row">
+      <button data-hour="12" class="active">12h</button>
+      <button data-hour="24">24h</button>
+    </div>
     <p style="font-size:13px;margin:8px 0 4px">Yard adjustment (±1)</p>
     <div class="unit-row">
       <button id="yardMinus">−1</button>
@@ -290,6 +328,7 @@
   <footer>
     <a class="coffee" href="https://buymeacoffee.com" target="_blank">☕ Buy me a coffee</a>
     <span>Hercule Molly · Quality Woodcraft Gifts</span>
+    <div class="footer-logo"><img src="cat-sombrero.png" alt="logo"></div>
   </footer>
 
 <script>
@@ -298,15 +337,16 @@
   const state = {
     lat: null, lon: null, place: '',
     unitTemp: 'C', unitSpeed: 'mph', lang: 'en',
+    hour12: true,
     yard: 0,
-    selectedHour: null, // 4-19
-    data: null, // processed hourly
+    selectedHour: null,
+    data: null,
     source: 'open-meteo',
     loading: false,
     error: null
   };
 
-  const HOURS = [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19];
+  const HOURS = [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]; // start from 5 to reduce clutter
   const i18n = {
     en: { today:'Today', tomorrow:'Tomorrow', now:'Now', peak:'peak', setLoc:'Set Location', useMy:'Use my location', yard:'Yard override used' },
     fr: { today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic', setLoc:'Définir', useMy:'Ma position', yard:'Ajustement jardin' },
@@ -324,13 +364,23 @@
     hourRow.innerHTML = '';
     const amRow = document.createElement('div');
     amRow.className = 'hours-row';
+    const amLab = document.createElement('span');
+    amLab.className = 'hours-label';
+    amLab.textContent = 'a.m.';
+    amRow.appendChild(amLab);
+
     const pmRow = document.createElement('div');
     pmRow.className = 'hours-row';
+    const pmLab = document.createElement('span');
+    pmLab.className = 'hours-label';
+    pmLab.textContent = 'p.m.';
+    pmRow.appendChild(pmLab);
+
     HOURS.forEach(h => {
       const b = document.createElement('button');
       b.className = 'hour-btn ' + (h < 12 ? 'am' : 'pm');
       b.dataset.hour = h;
-      b.textContent = h + '+';
+      b.textContent = (state.hour12 ? (h > 12 ? h-12 : h) : h) + '+';
       b.onclick = () => selectHour(h);
       if (h < 12) amRow.appendChild(b);
       else pmRow.appendChild(b);
@@ -387,6 +437,14 @@
     state.lang = b.dataset.lang;
     renderMetrics();
   });
+  document.querySelectorAll('[data-hour]').forEach(b => b.onclick = () => {
+    document.querySelectorAll('[data-hour]').forEach(x => x.classList.remove('active'));
+    b.classList.add('active');
+    state.hour12 = b.dataset.hour === '12';
+    buildHours();
+    if (state.selectedHour != null) selectHour(state.selectedHour);
+    saveSettings();
+  });
   $('yardMinus').onclick = () => { state.yard = -1; updateYardUI(); renderMetrics(); };
   $('yardZero').onclick  = () => { state.yard = 0;  updateYardUI(); renderMetrics(); };
   $('yardPlus').onclick  = () => { state.yard = 1;  updateYardUI(); renderMetrics(); };
@@ -438,7 +496,13 @@
     }
     showLoading('Looking up place…');
     try {
-      const res = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`, { signal: AbortSignal.timeout(10000) });
+      // Try with and without country hint for better UK results
+      let searchUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`;
+      if (!q.includes(',') && !/^\d/.test(q)) {
+        // bias toward UK for single-word or short queries
+        searchUrl += `&countryCode=GB`;
+      }
+      const res = await fetch(searchUrl, { signal: AbortSignal.timeout(10000) });
       if (!res.ok) throw new Error('lookup failed');
       const data = await res.json();
       if (!data.results || !data.results.length) {
@@ -652,8 +716,12 @@
     if (!state.data || state.selectedHour == null) return;
     const h = state.selectedHour;
     const t = i18n[state.lang] || i18n.en;
-    $('selectedRange').textContent = `${String(h).padStart(2,'0')}:00 – ${String(h+1).padStart(2,'0')}:00`;
+    const h1 = state.hour12 ? (h > 12 ? h-12 : h) : h;
+    const h2 = state.hour12 ? ((h+1) > 12 ? (h+1)-12 : (h+1)) : (h+1);
+    $('selectedRange').textContent = `${String(h1).padStart(2,'0')}:00 – ${String(h2).padStart(2,'0')}:00`;
     $('todayTitle').textContent = (new Date().getHours() === h) ? t.now : t.today;
+    const tomTitle = document.querySelector('#tomorrowCard .card-title');
+    if (tomTitle) tomTitle.textContent = t.tomorrow;
 
     renderCard('today', h, 'todayRating', 'todayMetrics');
     renderCard('tomorrow', h, 'tomRating', 'tomMetrics');
@@ -663,11 +731,16 @@
     const e = state.data[day] && state.data[day][hour];
     const rEl = $(ratingId);
     const mEl = $(metricsId);
-    if (!e) {
-      rEl.textContent = '—';
+    const nowH = new Date().getHours();
+    const isPastToday = (day === 'today' && nowH >= 5 && nowH <= 19 && hour < nowH);
+
+    if (!e || isPastToday) {
+      rEl.textContent = isPastToday ? '—' : '—';
       rEl.className = 'rating-circle';
       rEl.style.background = '#ccc';
-      mEl.innerHTML = '<div class="metric missing"><span class="val">X</span><span class="lbl">no data</span></div>';
+      mEl.innerHTML = isPastToday
+        ? '<div class="metric missing"><span class="val">—</span><span class="lbl">past</span></div>'
+        : '<div class="metric missing"><span class="val">X</span><span class="lbl">no data</span></div>';
       return;
     }
     let r = applyYard(e.rating);
@@ -771,7 +844,8 @@
     try {
       localStorage.setItem('washdry', JSON.stringify({
         lat: state.lat, lon: state.lon, place: state.place,
-        unitTemp: state.unitTemp, unitSpeed: state.unitSpeed, lang: state.lang, yard: state.yard
+        unitTemp: state.unitTemp, unitSpeed: state.unitSpeed, lang: state.lang,
+        hour12: state.hour12, yard: state.yard
       }));
     } catch(e){}
   }
@@ -782,11 +856,13 @@
       if (s.unitTemp) state.unitTemp = s.unitTemp;
       if (s.unitSpeed) state.unitSpeed = s.unitSpeed;
       if (s.lang) state.lang = s.lang;
+      if (s.hour12 != null) state.hour12 = s.hour12;
       if (s.yard != null) state.yard = s.yard;
       // sync UI buttons
       document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('active', b.dataset.unit === state.unitTemp));
       document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', b.dataset.speed === state.unitSpeed));
       document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === state.lang));
+      document.querySelectorAll('[data-hour]').forEach(b => b.classList.toggle('active', (b.dataset.hour === '12') === state.hour12));
       updateYardUI();
     } catch(e){}
   }
