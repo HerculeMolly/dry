@@ -712,16 +712,21 @@
   function renderAll() {
     if (!state.data) return;
     const nowH = new Date().getHours();
-    // choose default hour
+    const meta = state.data.meta || {};
+    const sunriseH = Math.floor(meta.sunriseToday ?? 7);
+
+    // Default hour: current hour if inside display range, otherwise sunrise
     let def = state.selectedHour;
     if (def == null) {
       if (nowH >= 4 && nowH <= 19) def = nowH;
-      else def = 8;
+      else def = Math.max(4, Math.min(19, sunriseH));
     }
     // mark past only visually (still selectable for Tomorrow)
+    // After sunset (or before sunrise) the whole of Today is in the past
+    const wholeTodayPast = (nowH > 19 || nowH < 4);
     document.querySelectorAll('.hour-btn').forEach(b => {
       const h = +b.dataset.hour;
-      const isPast = (nowH >= 4 && nowH <= 19) ? h < nowH : false;
+      const isPast = wholeTodayPast ? true : (h < nowH);
       b.classList.toggle('past', isPast);
     });
     selectHour(def);
@@ -756,7 +761,8 @@
     const rEl = $(ratingId);
     const mEl = $(metricsId);
     const nowH = new Date().getHours();
-    const isPastToday = (day === 'today' && nowH >= 5 && nowH <= 19 && hour < nowH);
+    const wholeTodayPast = (nowH > 19 || nowH < 4);
+    const isPastToday = (day === 'today' && (wholeTodayPast || (nowH >= 4 && nowH <= 19 && hour < nowH)));
 
     if (!e || isPastToday) {
       rEl.textContent = isPastToday ? '—' : '—';
@@ -825,7 +831,8 @@
       const tSeg = document.createElement('div');
       tSeg.className = 'seg';
       const tEntry = state.data.today && state.data.today[h];
-      const tPast = (nowH >= 4 && nowH <= 19 && h < nowH);
+      const wholeTodayPast = (nowH > 19 || nowH < 4);
+      const tPast = wholeTodayPast || (nowH >= 4 && nowH <= 19 && h < nowH);
       const tNight = (h + 1 <= riseT || h >= setT); // whole hour outside daylight
       if (tPast || tNight || !tEntry) {
         tSeg.style.background = '#ccc';
@@ -839,7 +846,9 @@
       // Label (hide the number 4)
       const lab = document.createElement('span');
       lab.textContent = (h === 4) ? '' : h;
-      if (h === nowH) lab.classList.add('now');
+      // Arrow on current hour if inside range, otherwise on sunrise hour
+      const arrowHour = (nowH >= 4 && nowH <= 19) ? nowH : Math.floor((state.data.meta && state.data.meta.sunriseToday) || 7);
+      if (h === arrowHour) lab.classList.add('now');
       labels.appendChild(lab);
 
       // Tomorrow segment – grey if outside daylight
