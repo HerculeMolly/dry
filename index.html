@@ -191,6 +191,11 @@
     line-height: 1;
     z-index: 5;
   }
+  /* Hollow grey when user has selected a different hour */
+  .hour-labels span.now.dimmed::before {
+    color: transparent;
+    -webkit-text-stroke: 1.5px #999;
+  }
   .expander {
     display: none; position: absolute; left: 8px; right: 8px; top: 110px;
     background: #fff; border: 1px solid var(--border); border-radius: 14px;
@@ -400,7 +405,17 @@
     document.querySelectorAll('.hour-btn').forEach(b => {
       b.classList.toggle('selected', +b.dataset.hour === h);
     });
+    updateNowArrowDim(h);
     renderMetrics();
+  }
+
+  function updateNowArrowDim(selectedH) {
+    const nowLabel = document.querySelector('.hour-labels span.now');
+    if (!nowLabel) return;
+    const nowH = new Date().getHours();
+    const arrowHour = (nowH >= 4 && nowH <= 19) ? nowH
+      : Math.floor((state.data && state.data.meta && state.data.meta.sunriseToday) || 7);
+    nowLabel.classList.toggle('dimmed', selectedH !== arrowHour);
   }
 
   // Expanders
@@ -864,6 +879,8 @@
       }
       tomStrip.appendChild(mSeg);
     });
+    // Keep arrow dim state correct after re-render
+    if (state.selectedHour != null) updateNowArrowDim(state.selectedHour);
   }
 
   function showLoading(msg) {
