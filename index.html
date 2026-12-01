@@ -587,13 +587,19 @@
     const todayStr = times[0].slice(0,10);
     const tomStr = times.find(t => t.slice(0,10) !== todayStr).slice(0,10);
 
-    // Sunrise / sunset hours (approx)
+    // Sunrise / sunset as decimal hours (e.g. 5.38 for 05:23)
+    function toDecimal(iso) {
+      if (!iso) return null;
+      const hh = parseInt(iso.slice(11,13), 10);
+      const mm = parseInt(iso.slice(14,16), 10);
+      return hh + mm/60;
+    }
     if (json.daily && json.daily.sunrise) {
-      out.meta.sunriseToday = parseInt(json.daily.sunrise[0].slice(11,13), 10);
-      out.meta.sunsetToday  = parseInt(json.daily.sunset[0].slice(11,13), 10);
+      out.meta.sunriseToday = toDecimal(json.daily.sunrise[0]);
+      out.meta.sunsetToday  = toDecimal(json.daily.sunset[0]);
       if (json.daily.sunrise[1]) {
-        out.meta.sunriseTom = parseInt(json.daily.sunrise[1].slice(11,13), 10);
-        out.meta.sunsetTom  = parseInt(json.daily.sunset[1].slice(11,13), 10);
+        out.meta.sunriseTom = toDecimal(json.daily.sunrise[1]);
+        out.meta.sunsetTom  = toDecimal(json.daily.sunset[1]);
       }
     }
 
@@ -725,6 +731,8 @@
     // location name
     $('locName').textContent = state.place || 'Set location';
     renderBars();
+    // second pass so rating colours always apply after DOM is ready
+    setTimeout(() => { if (state.selectedHour != null) renderMetrics(); }, 30);
     saveSettings();
   }
 
@@ -801,17 +809,24 @@
     const riseM = meta.sunriseTom   ?? riseT;
     const setM  = meta.sunsetTom    ?? setT;
 
-    // Subtle daylight gradient behind the hour numbers
-    labels.style.background = `linear-gradient(to right, #ffcc80 0%, #fff9c4 12%, #fff9c4 88%, #ffcc80 100%)`;
+    // Precise daylight band: from today's sunrise to tomorrow's sunset
+    // HOURS runs 4→19, so total span = 16 hours
+    const startH = 4;
+    const totalH = 16;
+    const bandStart = Math.max(0, Math.min(1, (riseT - startH) / totalH));
+    const bandEnd   = Math.max(0, Math.min(1, (setM - startH) / totalH));
+    const p1 = (bandStart * 100).toFixed(1);
+    const p2 = (bandEnd   * 100).toFixed(1);
+    labels.style.background = `linear-gradient(to right, #eee 0%, #eee ${p1}%, #ffcc80 ${p1}%, #fff9c4 50%, #ffcc80 ${p2}%, #eee ${p2}%, #eee 100%)`;
     labels.style.borderRadius = '4px';
 
     HOURS.forEach(h => {
-      // Today segment
+      // Today segment – grey if past or outside daylight
       const tSeg = document.createElement('div');
       tSeg.className = 'seg';
       const tEntry = state.data.today && state.data.today[h];
       const tPast = (nowH >= 4 && nowH <= 19 && h < nowH);
-      const tNight = (h < riseT || h >= setT);
+      const tNight = (h + 1 <= riseT || h >= setT); // whole hour outside daylight
       if (tPast || tNight || !tEntry) {
         tSeg.style.background = '#ccc';
         tSeg.classList.add('past');
@@ -827,11 +842,11 @@
       if (h === nowH) lab.classList.add('now');
       labels.appendChild(lab);
 
-      // Tomorrow segment
+      // Tomorrow segment – grey if outside daylight
       const mSeg = document.createElement('div');
       mSeg.className = 'seg';
       const mEntry = state.data.tomorrow && state.data.tomorrow[h];
-      const mNight = (h < riseM || h >= setM);
+      const mNight = (h + 1 <= riseM || h >= setM);
       if (mNight || !mEntry) {
         mSeg.style.background = '#ccc';
       } else {
