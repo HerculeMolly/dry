@@ -98,10 +98,17 @@
     display: flex; align-items: center; justify-content: center; min-width: 36px;
     box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 1px 1px rgba(0,0,0,0.04);
   }
-  .hour-btn.am { color: #1565c0; }
-  .hour-btn.pm { color: #6a1b9a; }
+  .hour-btn.am { color: #0d47a1; }
+  .hour-btn.pm { color: #4a148c; }
   .hour-btn.selected { background: var(--sel); color: #fff !important; border-color: var(--sel); }
-  .hour-btn.past { opacity: 0.4; background: #eee; } /* still tappable for Tomorrow */
+  .hour-btn.past { opacity: 0.45; background: #eee; }
+  .card-sub {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 1px;
+  }
+  .rating-strip .seg { cursor: pointer; }
   .meta-row {
     display: grid;
     grid-template-columns: 1fr auto 1fr;
@@ -333,7 +340,10 @@
     <div class="card" id="todayCard">
       <div class="card-head">
         <div class="rating-circle r3" id="todayRating">—</div>
-        <div class="card-title" id="todayTitle">Today</div>
+        <div>
+          <div class="card-title" id="todayTitle">Today</div>
+          <div class="card-sub" id="todaySub"></div>
+        </div>
       </div>
       <div class="metrics" id="todayMetrics"></div>
     </div>
@@ -341,7 +351,10 @@
     <div class="card" id="tomorrowCard">
       <div class="card-head">
         <div class="rating-circle r3" id="tomRating">—</div>
-        <div class="card-title">Tomorrow</div>
+        <div>
+          <div class="card-title" id="tomTitle">Tomorrow</div>
+          <div class="card-sub" id="tomSub"></div>
+        </div>
       </div>
       <div class="metrics" id="tomMetrics"></div>
     </div>
@@ -853,8 +866,27 @@
     const h2 = state.hour12 ? ((h+1) > 12 ? (h+1)-12 : (h+1)) : (h+1);
     $('selectedRange').textContent = `${String(h1).padStart(2,'0')}:00 – ${String(h2).padStart(2,'0')}:00`;
     $('todayTitle').textContent = (new Date().getHours() === h) ? t.now : t.today;
-    const tomTitle = document.querySelector('#tomorrowCard .card-title');
+    const tomTitle = $('tomTitle') || document.querySelector('#tomorrowCard .card-title');
     if (tomTitle) tomTitle.textContent = t.tomorrow;
+
+    // Daylight notes under titles
+    const meta = state.data.meta || {};
+    const riseT = meta.sunriseToday ?? 7;
+    const setT  = meta.sunsetToday  ?? 17;
+    const riseM = meta.sunriseTom   ?? riseT;
+    const setM  = meta.sunsetTom    ?? setT;
+    const todaySub = $('todaySub');
+    const tomSub = $('tomSub');
+    if (todaySub) {
+      if (h + 1 <= riseT) todaySub.textContent = 'Before light';
+      else if (h >= setT) todaySub.textContent = 'After dark';
+      else todaySub.textContent = '';
+    }
+    if (tomSub) {
+      if (h + 1 <= riseM) tomSub.textContent = 'Before light';
+      else if (h >= setM) tomSub.textContent = 'After dark';
+      else tomSub.textContent = '';
+    }
 
     renderCard('today', h, 'todayRating', 'todayMetrics');
     renderCard('tomorrow', h, 'tomRating', 'tomMetrics');
@@ -947,6 +979,7 @@
         tSeg.style.background = getComputedStyle(document.documentElement).getPropertyValue('--r'+r) || '#999';
       }
       if (h === selH) tSeg.classList.add('selected');
+      tSeg.onclick = () => selectHour(h);
       todayStrip.appendChild(tSeg);
 
       // Label (hide the number 4)
@@ -968,6 +1001,7 @@
         mSeg.style.background = getComputedStyle(document.documentElement).getPropertyValue('--r'+r) || '#999';
       }
       if (h === selH) mSeg.classList.add('selected');
+      mSeg.onclick = () => selectHour(h);
       tomStrip.appendChild(mSeg);
     });
     // Keep arrow dim state correct after re-render
@@ -984,14 +1018,20 @@
       <div class="card" id="todayCard">
         <div class="card-head">
           <div class="rating-circle r3" id="todayRating">—</div>
-          <div class="card-title" id="todayTitle">Today</div>
+          <div>
+            <div class="card-title" id="todayTitle">Today</div>
+            <div class="card-sub" id="todaySub"></div>
+          </div>
         </div>
         <div class="metrics" id="todayMetrics"></div>
       </div>
       <div class="card" id="tomorrowCard">
         <div class="card-head">
           <div class="rating-circle r3" id="tomRating">—</div>
-          <div class="card-title">Tomorrow</div>
+          <div>
+            <div class="card-title" id="tomTitle">Tomorrow</div>
+            <div class="card-sub" id="tomSub"></div>
+          </div>
         </div>
         <div class="metrics" id="tomMetrics"></div>
       </div>`;

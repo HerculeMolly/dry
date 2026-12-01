@@ -96,6 +96,7 @@
     width: 38px; height: 30px; border-radius: 8px; border: 1px solid var(--border);
     background: #fff; font-size: 12px; font-weight: 600; cursor: pointer;
     display: flex; align-items: center; justify-content: center; min-width: 36px;
+    box-shadow: inset 0 1px 0 rgba(255,255,255,0.8), 0 1px 1px rgba(0,0,0,0.04);
   }
   .hour-btn.am { color: #1565c0; }
   .hour-btn.pm { color: #6a1b9a; }
@@ -176,8 +177,22 @@
   .metric .val { font-weight: 700; font-size: 15px; display: block; }
   .metric .lbl { color: var(--muted); font-size: 11px; }
   .metric.missing .val { color: var(--grey); }
+  .centre-block {
+    margin: 4px 10px 8px;
+    padding: 8px 10px 10px;
+    background: #fafafa;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+  }
+  .strip-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    margin: 2px 0 1px 1px;
+    letter-spacing: 0.02em;
+  }
   .rating-strip-wrap {
-    margin: 22px 0 6px;   /* extra top space so the arrow sits clearly above Today’s strip */
+    margin: 4px 0 0;
     position: relative;
   }
   .rating-strip {
@@ -294,13 +309,24 @@
 
   <div class="hours" id="hourRow"></div>
 
-  <div class="meta-row">
-    <div class="meta-left">
-      <span id="timestamp">—</span>
-      <button id="btnRefresh" title="Refresh" style="border:none;background:none;cursor:pointer;line-height:1">🔄</button>
+  <!-- Centre interactive block (high on screen) -->
+  <div class="centre-block" id="centreBlock">
+    <div class="meta-row">
+      <div class="meta-left">
+        <span id="timestamp">—</span>
+        <button id="btnRefresh" title="Refresh" style="border:none;background:none;cursor:pointer;line-height:1">🔄</button>
+      </div>
+      <span class="time-sel" id="selectedRange">—</span>
+      <span class="yard-badge" id="yardBadge" style="display:none"></span>
     </div>
-    <span class="time-sel" id="selectedRange">—</span>
-    <span class="yard-badge" id="yardBadge" style="display:none"></span>
+
+    <div class="rating-strip-wrap" id="stripWrap">
+      <div class="strip-label">Today</div>
+      <div class="rating-strip" id="todayStrip"></div>
+      <div class="hour-labels" id="hourLabels"></div>
+      <div class="rating-strip" id="tomStrip"></div>
+      <div class="strip-label">Tomorrow</div>
+    </div>
   </div>
 
   <div class="cards" id="cards">
@@ -310,12 +336,6 @@
         <div class="card-title" id="todayTitle">Today</div>
       </div>
       <div class="metrics" id="todayMetrics"></div>
-    </div>
-
-    <div class="rating-strip-wrap" id="stripWrap">
-      <div class="rating-strip" id="todayStrip"></div>
-      <div class="hour-labels" id="hourLabels"></div>
-      <div class="rating-strip" id="tomStrip"></div>
     </div>
 
     <div class="card" id="tomorrowCard">
@@ -967,11 +987,6 @@
           <div class="card-title" id="todayTitle">Today</div>
         </div>
         <div class="metrics" id="todayMetrics"></div>
-      </div>
-      <div class="rating-strip-wrap" id="stripWrap">
-        <div class="rating-strip" id="todayStrip"></div>
-        <div class="hour-labels" id="hourLabels"></div>
-        <div class="rating-strip" id="tomStrip"></div>
       </div>
       <div class="card" id="tomorrowCard">
         <div class="card-head">
