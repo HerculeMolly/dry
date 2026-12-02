@@ -457,7 +457,8 @@
       beforeLight:'Before light', afterDark:'After dark', past:'past',
       setLocation:'Set location', currentLoc:'Current location',
       months:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
-      addHome:'Add to Home Screen for quick access'
+      addHome:'Add to Home Screen for quick access',
+      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br>Your backyard layout can change real drying time by 20-30%. Use the yard ±1 control if your space is very sheltered or very open and sunny.'
     },
     fr: {
       today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic',
@@ -469,7 +470,8 @@
       beforeLight:'Avant le jour', afterDark:'Après la nuit', past:'passé',
       setLocation:'Choisir un lieu', currentLoc:'Position actuelle',
       months:['jan','fév','mar','avr','mai','juin','juil','aoû','sep','oct','nov','déc'],
-      addHome:'Ajouter à l’écran d’accueil'
+      addHome:'Ajouter à l’écran d’accueil',
+      guideBody:'<b>1/5 Pluie</b> – fort risque de pluie<br><b>2/5 Faible</b> – un peu de pluie ou froid + calme + nuageux<br><b>3/5 Lent</b> – humidité ou conditions douces<br><b>4/5 Bon</b> – vent ou chaleur corrects, peu de pluie<br><b>5/5 Ideal</b> – sec, venteux, assez chaud, faible humidité<br><br>Votre jardin peut changer le temps de séchage de 20-30%. Utilisez ±1 si l’espace est très abrité ou très ouvert.'
     },
     de: {
       today:'Heute', tomorrow:'Morgen', now:'Jetzt', peak:'Spitze',
@@ -481,7 +483,8 @@
       beforeLight:'Vor Tageslicht', afterDark:'Nach Einbruch der Dunkelheit', past:'vergangen',
       setLocation:'Ort festlegen', currentLoc:'Aktueller Standort',
       months:['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],
-      addHome:'Zum Home-Bildschirm hinzufügen'
+      addHome:'Zum Home-Bildschirm hinzufügen',
+      guideBody:'<b>1/5 Regen</b> – hohes Regenrisiko<br><b>2/5 Schlecht</b> – etwas Regen oder kalt + windstill + bewölkt<br><b>3/5 Langsam</b> – Luftfeuchtigkeit oder milde Lage<br><b>4/5 Gut</b> – genug Wind oder Wärme, wenig Regen<br><b>5/5 Bestens</b> – trocken, windig, warm genug, niedrige Feuchte<br><br>Ihr Hof kann die Trocknungszeit um 20–30% ändern. Nutzen Sie ±1 bei sehr geschütztem oder sehr offenem Platz.'
     },
     es: {
       today:'Hoy', tomorrow:'Mañana', now:'Ahora', peak:'pico',
@@ -493,7 +496,8 @@
       beforeLight:'Antes de la luz', afterDark:'Después del anochecer', past:'pasado',
       setLocation:'Elegir ubicación', currentLoc:'Ubicación actual',
       months:['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],
-      addHome:'Añadir a la pantalla de inicio'
+      addHome:'Añadir a la pantalla de inicio',
+      guideBody:'<b>1/5 Lluvia</b> – alto riesgo de lluvia<br><b>2/5 Pobre</b> – algo de lluvia o frío + calma + nubes<br><b>3/5 Lento</b> – humedad o condiciones suaves<br><b>4/5 Bueno</b> – viento o calor decentes, poca lluvia<br><b>5/5 Ideal</b> – seco, con viento, suficiente calor, poca humedad<br><br>Su patio puede cambiar el tiempo de secado un 20-30%. Use ±1 si el espacio es muy resguardado o muy abierto.'
     }
   };
   function t() { return i18n[state.lang] || i18n.en; }
@@ -621,6 +625,8 @@
     if (setTitle) setTitle.textContent = tr.settings;
     const infoTitle = document.querySelector('#expInfo h3');
     if (infoTitle) infoTitle.textContent = tr.infoTitle;
+    const infoBody = document.querySelector('#expInfo p');
+    if (infoBody && tr.guideBody) infoBody.innerHTML = tr.guideBody;
     const coffee = $('coffeeLink');
     if (coffee) coffee.textContent = tr.coffee;
     const brand = $('brandLink');
@@ -630,9 +636,20 @@
     if (!state.place) {
       const ln = $('locName');
       if (ln) ln.textContent = tr.setLocation;
-    } else if (state.place === 'Current location' || state.place === t().currentLoc) {
+    } else if (state.place === 'Current location' || Object.values(i18n).some(x => x.currentLoc === state.place)) {
       state.place = tr.currentLoc;
       $('locName').textContent = state.place;
+    }
+    // Refresh timestamp month in the new language
+    if (state.fetchedAt) {
+      const ts = new Date(state.fetchedAt);
+      const dd = String(ts.getDate()).padStart(2,'0');
+      const mon = (tr.months || i18n.en.months)[ts.getMonth()];
+      const yy = String(ts.getFullYear()).slice(-2);
+      const hh = String(ts.getHours()).padStart(2,'0');
+      const mm = String(ts.getMinutes()).padStart(2,'0');
+      const tsEl = $('timestamp');
+      if (tsEl) tsEl.textContent = `${dd} ${mon} ${yy}, ${hh}:${mm}`;
     }
     updateYardUI();
   }
@@ -721,7 +738,31 @@
         const json = await res.json();
         if (json.results && json.results.length) { data = json; break; }
       }
-      // Plus Code fallback: Open-Meteo may not resolve them; show helpful message
+      // Fallback: OpenStreetMap Nominatim (strong for UK postcodes)
+      if (!data || !data.results || !data.results.length) {
+        try {
+          const nomQ = isPostcode ? (noSpace.slice(0, -3) + ' ' + noSpace.slice(-3)) : raw;
+          const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=gb&q=${encodeURIComponent(nomQ)}`;
+          const nomRes = await fetchWithTimeout(nomUrl, { headers: { 'Accept': 'application/json' } }, 8000);
+          if (nomRes.ok) {
+            const nom = await nomRes.json();
+            if (nom && nom.length) {
+              data = {
+                results: nom.map(n => ({
+                  name: n.display_name.split(',')[0],
+                  admin1: n.display_name.split(',').slice(1, 3).join(',').trim(),
+                  country: 'United Kingdom',
+                  country_code: 'GB',
+                  latitude: parseFloat(n.lat),
+                  longitude: parseFloat(n.lon)
+                }))
+              };
+            }
+          }
+        } catch (nomErr) {
+          console.warn('Nominatim failed', nomErr);
+        }
+      }
       if (!data || !data.results || !data.results.length) {
         if (/^[23456789CFGHJMPQRVWX]{4,}\+[23456789CFGHJMPQRVWX]{2,}/i.test(noSpace)) {
           showError('Plus Codes are not fully supported yet. Please use a postcode, town name, or lat,lon.');
@@ -982,10 +1023,12 @@
       else def = Math.max(4, Math.min(19, sunriseH));
     }
     // mark past only visually (still selectable for Tomorrow)
-    // After midnight (0–3) is a new calendar day – do not grey all of Today
+    // After 19:00 local, all of Today's hours are past. Before 4:00, none are.
     document.querySelectorAll('.hour-btn').forEach(b => {
       const h = +b.dataset.hour;
-      const isPast = (nowH >= 4 && nowH <= 19) ? (h < nowH) : false;
+      let isPast = false;
+      if (nowH > 19) isPast = true;
+      else if (nowH >= 4) isPast = h < nowH;
       b.classList.toggle('past', isPast);
     });
     selectHour(def);
@@ -1015,7 +1058,9 @@
       const h12 = hr % 12 || 12;
       return String(h12);
     }
-    $('selectedRange').textContent = `${fmtH(h)}:00 – ${fmtH(h+1)}:00`;
+    let rangeTxt = `${fmtH(h)}:00 – ${fmtH(h+1)}:00`;
+    if (state.hour12) rangeTxt += (h < 12 ? ' am' : ' pm');
+    $('selectedRange').textContent = rangeTxt;
     $('todayTitle').textContent = (new Date().getHours() === h) ? tr.now : tr.today;
     const tomTitle = $('tomTitle') || document.querySelector('#tomorrowCard .card-title');
     if (tomTitle) tomTitle.textContent = tr.tomorrow;
@@ -1054,7 +1099,7 @@
     const mEl = $(metricsId);
     const nowH = new Date().getHours();
     // Only mark Today hours as past when they are actually earlier today (not after midnight)
-    const isPastToday = (day === 'today' && nowH >= 4 && hour < nowH);
+    const isPastToday = day === 'today' && (nowH > 19 || (nowH >= 4 && hour < nowH));
 
     if (!e || isPastToday) {
       rEl.textContent = '—';
@@ -1125,7 +1170,8 @@
       const tSeg = document.createElement('div');
       tSeg.className = 'seg';
       const tEntry = state.data.today && state.data.today[h];
-      const tPast = (nowH >= 4 && nowH <= 19 && h < nowH);
+      // After 19:00 all Today slots are past; before 4:00 none are
+      const tPast = (nowH > 19) ? true : (nowH >= 4 && h < nowH);
       const tNight = (h + 1 <= riseT || h >= setT);
       if (tPast || tNight || !tEntry) {
         tSeg.style.background = '#ccc';
