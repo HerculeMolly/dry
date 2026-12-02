@@ -80,9 +80,11 @@
   .loc-btn.active, .set-btn.active, .info-btn.active { background: #e3f2fd; border-color: var(--sel); }
   .hours {
     display: flex; flex-direction: column; gap: 4px; padding: 0 8px 6px;
+    align-items: center;
   }
   .hours-row {
     display: flex; gap: 3px; align-items: center;
+    justify-content: center;
   }
   .hours-label {
     width: 28px;
@@ -311,7 +313,7 @@
     <div class="rating-dots">
       <span class="r1">1</span><span class="r2">2</span><span class="r3">3</span><span class="r4">4</span><span class="r5">5</span>
     </div>
-    <div class="app-icon" id="appLogo"><img src="cat-hanging.png" alt="WashDry"></div>
+    <a href="https://herculemolly.co.uk" target="_blank" class="app-icon" id="appLogo"><img src="cat-hanging.png" alt="WashDry"></a>
   </header>
 
   <div class="loc-bar">
@@ -418,11 +420,14 @@
   </div>
 
   <footer>
-    <a class="coffee" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Buy me a coffee</a>
-    <a href="https://herculemolly.co.uk" target="_blank" style="color:var(--muted);text-decoration:none;font-size:11px;text-align:center;line-height:1.3">
-      Hercule Molly<br>Woodcraft & mini-apps
-    </a>
-    <div class="footer-logo"><img src="cat-sombrero.png" alt="logo"></div>
+    <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Buy me a coffee</a>
+    <span id="addHomeHint" style="font-size:10px;color:var(--muted);text-align:center;max-width:120px;line-height:1.2"></span>
+    <div style="display:flex;align-items:center;gap:6px">
+      <a id="brandLink" href="https://herculemolly.co.uk" target="_blank" style="color:#1565c0;text-decoration:underline;font-size:11px;text-align:right;line-height:1.3">
+        Hercule Molly<br>Woodcraft & mini-apps
+      </a>
+      <a href="https://herculemolly.co.uk" target="_blank" class="footer-logo"><img src="cat-sombrero.png" alt="Hercule Molly"></a>
+    </div>
   </footer>
 
 <script>
@@ -442,11 +447,56 @@
 
   const HOURS = [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]; // 4 is shown in colour strip but label is hidden
   const i18n = {
-    en: { today:'Today', tomorrow:'Tomorrow', now:'Now', peak:'peak', setLoc:'Set Location', useMy:'Use my location', yard:'Yard override used' },
-    fr: { today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic', setLoc:'Définir', useMy:'Ma position', yard:'Ajustement jardin' },
-    de: { today:'Heute', tomorrow:'Morgen', now:'Jetzt', peak:'Spitze', setLoc:'Ort setzen', useMy:'Mein Standort', yard:'Hof-Anpassung' },
-    es: { today:'Hoy', tomorrow:'Mañana', now:'Ahora', peak:'pico', setLoc:'Fijar ubicación', useMy:'Mi ubicación', yard:'Ajuste patio' }
+    en: {
+      today:'Today', tomorrow:'Tomorrow', now:'Now', peak:'peak',
+      setLoc:'Set Location', useMy:'Use my location', setLocTitle:'📍 Location',
+      locHint:'Enter postcode, city, Plus Code, or lat,lon',
+      settings:'⚙️ Settings', infoTitle:'How ratings work',
+      coffee:'☕ Buy me a coffee', brand:'Hercule Molly', brandSub:'Woodcraft & mini-apps',
+      overrideP:'Override +1', overrideM:'Override -1',
+      beforeLight:'Before light', afterDark:'After dark', past:'past',
+      setLocation:'Set location', currentLoc:'Current location',
+      months:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
+      addHome:'Add to Home Screen for quick access'
+    },
+    fr: {
+      today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic',
+      setLoc:'Définir', useMy:'Ma position', setLocTitle:'📍 Lieu',
+      locHint:'Code postal, ville, Plus Code ou lat,lon',
+      settings:'⚙️ Réglages', infoTitle:'Fonctionnement des notes',
+      coffee:'☕ Offrez-moi un café', brand:'Hercule Molly', brandSub:'Artisanat & mini-apps',
+      overrideP:'Ajust. +1', overrideM:'Ajust. -1',
+      beforeLight:'Avant le jour', afterDark:'Après la nuit', past:'passé',
+      setLocation:'Choisir un lieu', currentLoc:'Position actuelle',
+      months:['jan','fév','mar','avr','mai','juin','juil','aoû','sep','oct','nov','déc'],
+      addHome:'Ajouter à l’écran d’accueil'
+    },
+    de: {
+      today:'Heute', tomorrow:'Morgen', now:'Jetzt', peak:'Spitze',
+      setLoc:'Ort setzen', useMy:'Mein Standort', setLocTitle:'📍 Ort',
+      locHint:'PLZ, Stadt, Plus Code oder lat,lon',
+      settings:'⚙️ Einstellungen', infoTitle:'So funktionieren die Bewertungen',
+      coffee:'☕ Kauf mir einen Kaffee', brand:'Hercule Molly', brandSub:'Handwerk & Mini-Apps',
+      overrideP:'Anpassung +1', overrideM:'Anpassung -1',
+      beforeLight:'Vor Tageslicht', afterDark:'Nach Einbruch der Dunkelheit', past:'vergangen',
+      setLocation:'Ort festlegen', currentLoc:'Aktueller Standort',
+      months:['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],
+      addHome:'Zum Home-Bildschirm hinzufügen'
+    },
+    es: {
+      today:'Hoy', tomorrow:'Mañana', now:'Ahora', peak:'pico',
+      setLoc:'Fijar ubicación', useMy:'Mi ubicación', setLocTitle:'📍 Ubicación',
+      locHint:'Código postal, ciudad, Plus Code o lat,lon',
+      settings:'⚙️ Ajustes', infoTitle:'Cómo funcionan las valoraciones',
+      coffee:'☕ Invítame un café', brand:'Hercule Molly', brandSub:'Artesanía y mini-apps',
+      overrideP:'Ajuste +1', overrideM:'Ajuste -1',
+      beforeLight:'Antes de la luz', afterDark:'Después del anochecer', past:'pasado',
+      setLocation:'Elegir ubicación', currentLoc:'Ubicación actual',
+      months:['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],
+      addHome:'Añadir a la pantalla de inicio'
+    }
   };
+  function t() { return i18n[state.lang] || i18n.en; }
 
   // DOM
   const $ = id => document.getElementById(id);
@@ -474,7 +524,7 @@
       const b = document.createElement('button');
       b.className = 'hour-btn ' + (h < 12 ? 'am' : 'pm');
       b.dataset.hour = h;
-      b.textContent = (state.hour12 ? (h > 12 ? h-12 : h) : h) + '+';
+      b.textContent = (state.hour12 ? (h % 12 || 12) : h) + '+';
       b.onclick = () => selectHour(h);
       if (h < 12) amRow.appendChild(b);
       else pmRow.appendChild(b);
@@ -551,8 +601,41 @@
     document.querySelectorAll('[data-lang]').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
     state.lang = b.dataset.lang;
+    applyLangUI();
     renderMetrics();
+    renderBars();
+    saveSettings();
   });
+
+  function applyLangUI() {
+    const tr = t();
+    const locTitle = document.querySelector('#expLoc h3');
+    if (locTitle) locTitle.textContent = tr.setLocTitle;
+    const locHint = document.querySelector('#expLoc p');
+    if (locHint) locHint.textContent = tr.locHint;
+    const setBtn = $('setLocBtn');
+    if (setBtn) setBtn.textContent = tr.setLoc;
+    const geoBtn = $('geoBtn');
+    if (geoBtn) geoBtn.textContent = tr.useMy;
+    const setTitle = document.querySelector('#expSet h3');
+    if (setTitle) setTitle.textContent = tr.settings;
+    const infoTitle = document.querySelector('#expInfo h3');
+    if (infoTitle) infoTitle.textContent = tr.infoTitle;
+    const coffee = $('coffeeLink');
+    if (coffee) coffee.textContent = tr.coffee;
+    const brand = $('brandLink');
+    if (brand) brand.innerHTML = tr.brand + '<br>' + tr.brandSub;
+    const hint = $('addHomeHint');
+    if (hint) hint.textContent = tr.addHome;
+    if (!state.place) {
+      const ln = $('locName');
+      if (ln) ln.textContent = tr.setLocation;
+    } else if (state.place === 'Current location' || state.place === t().currentLoc) {
+      state.place = tr.currentLoc;
+      $('locName').textContent = state.place;
+    }
+    updateYardUI();
+  }
   document.querySelectorAll('[data-hour]').forEach(b => b.onclick = () => {
     document.querySelectorAll('[data-hour]').forEach(x => x.classList.remove('active'));
     b.classList.add('active');
@@ -561,21 +644,22 @@
     if (state.selectedHour != null) selectHour(state.selectedHour);
     saveSettings();
   });
-  $('yardMinus').onclick = () => { state.yard = -1; updateYardUI(); renderMetrics(); };
-  $('yardZero').onclick  = () => { state.yard = 0;  updateYardUI(); renderMetrics(); };
-  $('yardPlus').onclick  = () => { state.yard = 1;  updateYardUI(); renderMetrics(); };
+  $('yardMinus').onclick = () => { state.yard = -1; updateYardUI(); renderMetrics(); renderBars(); saveSettings(); };
+  $('yardZero').onclick  = () => { state.yard = 0;  updateYardUI(); renderMetrics(); renderBars(); saveSettings(); };
+  $('yardPlus').onclick  = () => { state.yard = 1;  updateYardUI(); renderMetrics(); renderBars(); saveSettings(); };
   function updateYardUI() {
     ['yardMinus','yardZero','yardPlus'].forEach(id => $(id).classList.remove('active'));
     if (state.yard === -1) $('yardMinus').classList.add('active');
     else if (state.yard === 1) $('yardPlus').classList.add('active');
     else $('yardZero').classList.add('active');
     const badge = $('yardBadge');
+    const tr = t();
     if (state.yard === 0) {
       badge.style.display = 'none';
       badge.textContent = '';
     } else {
       badge.style.display = 'inline';
-      badge.textContent = state.yard > 0 ? 'Override +1' : 'Override -1';
+      badge.textContent = state.yard > 0 ? tr.overrideP : tr.overrideM;
     }
   }
 
@@ -595,7 +679,7 @@
       pos => {
         state.lat = pos.coords.latitude;
         state.lon = pos.coords.longitude;
-        state.place = 'Current location';
+        state.place = t().currentLoc;
         $('locName').textContent = state.place;
         fetchWeather();
       },
@@ -618,19 +702,32 @@
       fetchWeather();
       return;
     }
+    // Normalise UK postcodes (remove spaces) and try a few variants
+    const raw = q.trim();
+    const noSpace = raw.replace(/\s+/g, '');
+    const isPostcode = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(raw);
+    const queries = isPostcode ? [raw, noSpace, noSpace.slice(0, -3) + ' ' + noSpace.slice(-3)] : [raw, noSpace];
+
     showLoading('Looking up place…');
     try {
-      // Try with and without country hint for better UK results
-      let searchUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=8&language=en&format=json`;
-      if (!q.includes(',') && !/^\d/.test(q)) {
-        // bias toward UK for single-word or short queries
-        searchUrl += `&countryCode=GB`;
+      let data = null;
+      for (const qq of queries) {
+        let searchUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(qq)}&count=8&language=en&format=json`;
+        if (isPostcode || (!qq.includes(',') && !/^\d/.test(qq))) {
+          searchUrl += `&countryCode=GB`;
+        }
+        const res = await fetch(searchUrl, { signal: AbortSignal.timeout(8000) });
+        if (!res.ok) continue;
+        const json = await res.json();
+        if (json.results && json.results.length) { data = json; break; }
       }
-      const res = await fetch(searchUrl, { signal: AbortSignal.timeout(10000) });
-      if (!res.ok) throw new Error('lookup failed');
-      const data = await res.json();
-      if (!data.results || !data.results.length) {
-        showError('Place not found. Try a different spelling or postcode.');
+      // Plus Code fallback: Open-Meteo may not resolve them; show helpful message
+      if (!data || !data.results || !data.results.length) {
+        if (/^[23456789CFGHJMPQRVWX]{4,}\+[23456789CFGHJMPQRVWX]{2,}/i.test(noSpace)) {
+          showError('Plus Codes are not fully supported yet. Please use a postcode, town name, or lat,lon.');
+        } else {
+          showError('Place not found. Try a different spelling, postcode, or lat,lon.');
+        }
         return;
       }
       // Prefer UK results first when the query looks local
@@ -796,28 +893,27 @@
     if (c >= 40 && c <= 49) return 2;
 
     const pp = e.precipProb != null ? e.precipProb : (e.precip > 0.1 ? 50 : 0);
-    const wind = e.wind != null ? e.wind : 0; // km/h
+    const wind = e.wind != null ? e.wind : 0; // km/h at ~2m
     const cloud = e.cloud != null ? e.cloud : 50;
     const temp = e.temp != null ? e.temp : 10;
     const rh = e.rh != null ? e.rh : 80;
 
-    // 1 Rain
+    // 1 Rain – significant rain risk
     if (pp >= 40) return 1;
-    // also textual would be covered by code
 
-    // 2 Poor
+    // 2 Poor – some rain risk, or cold+calm+cloudy, or very humid
     if (pp >= 15 && pp <= 39) return 2;
     if (temp < 12 && wind < 5 && cloud > 70) return 2;
+    if (rh >= 90) return 2; // very humid air dries poorly
 
-    // 5 Best
+    // 5 Best – all conditions favourable
     if (pp < 15 && wind > 12 && cloud <= 60 && temp >= 12 && rh < 85) return 5;
 
-    // 4 Good
-    if (pp < 15 && ((wind > 5 && cloud <= 70) || (temp >= 12 && rh < 85))) return 4;
+    // 4 Good – low rain risk AND enough wind/warmth AND humidity not high
+    if (pp < 15 && rh < 85 && temp >= 10 && (wind > 5 || (temp >= 12 && cloud <= 70))) return 4;
 
-    // 3 Slow
-    if (rh < 85) return 3;
-    return 3; // fallback
+    // 3 Slow – everything else that isn't clearly poor
+    return 3;
   }
 
   function applyYard(r) {
@@ -839,25 +935,23 @@
       else def = Math.max(4, Math.min(19, sunriseH));
     }
     // mark past only visually (still selectable for Tomorrow)
-    // After sunset (or before sunrise) the whole of Today is in the past
-    const wholeTodayPast = (nowH > 19 || nowH < 4);
+    // After midnight (0–3) is a new calendar day – do not grey all of Today
     document.querySelectorAll('.hour-btn').forEach(b => {
       const h = +b.dataset.hour;
-      const isPast = wholeTodayPast ? true : (h < nowH);
+      const isPast = (nowH >= 4 && nowH <= 19) ? (h < nowH) : false;
       b.classList.toggle('past', isPast);
     });
     selectHour(def);
-    // timestamp (manual format – never includes "at")
+    // timestamp (manual format – never includes "at"; months follow language)
     const ts = state.fetchedAt ? new Date(state.fetchedAt) : new Date();
     const dd = String(ts.getDate()).padStart(2,'0');
-    const mons = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
-    const mon = mons[ts.getMonth()];
+    const mon = (t().months || i18n.en.months)[ts.getMonth()];
     const yy = String(ts.getFullYear()).slice(-2);
     const hh = String(ts.getHours()).padStart(2,'0');
     const mm = String(ts.getMinutes()).padStart(2,'0');
     $('timestamp').textContent = `${dd} ${mon} ${yy}, ${hh}:${mm}`;
     // location name
-    $('locName').textContent = state.place || 'Set location';
+    $('locName').textContent = state.place || t().setLocation;
     renderBars();
     // second pass so rating colours always apply after DOM is ready
     setTimeout(() => { if (state.selectedHour != null) renderMetrics(); }, 30);
@@ -868,12 +962,22 @@
     if (!state.data || state.selectedHour == null) return;
     const h = state.selectedHour;
     const t = i18n[state.lang] || i18n.en;
-    const h1 = state.hour12 ? (h > 12 ? h-12 : h) : h;
-    const h2 = state.hour12 ? ((h+1) > 12 ? (h+1)-12 : (h+1)) : (h+1);
-    $('selectedRange').textContent = `${String(h1).padStart(2,'0')}:00 – ${String(h2).padStart(2,'0')}:00`;
-    $('todayTitle').textContent = (new Date().getHours() === h) ? t.now : t.today;
+    // 12h: show 2:00 not 02:00; handle 12 and 0 correctly
+    function fmtH(hr) {
+      if (!state.hour12) return String(hr).padStart(2,'0');
+      const h12 = hr % 12 || 12;
+      return String(h12);
+    }
+    $('selectedRange').textContent = `${fmtH(h)}:00 – ${fmtH(h+1)}:00`;
+    const tr = t();
+    $('todayTitle').textContent = (new Date().getHours() === h) ? tr.now : tr.today;
     const tomTitle = $('tomTitle') || document.querySelector('#tomorrowCard .card-title');
-    if (tomTitle) tomTitle.textContent = t.tomorrow;
+    if (tomTitle) tomTitle.textContent = tr.tomorrow;
+
+    // Strip labels
+    document.querySelectorAll('.strip-label').forEach((el, i) => {
+      el.textContent = i === 0 ? tr.today : tr.tomorrow;
+    });
 
     // Daylight notes under titles
     const meta = state.data.meta || {};
@@ -884,13 +988,13 @@
     const todaySub = $('todaySub');
     const tomSub = $('tomSub');
     if (todaySub) {
-      if (h + 1 <= riseT) todaySub.textContent = 'Before light';
-      else if (h >= setT) todaySub.textContent = 'After dark';
+      if (h + 1 <= riseT) todaySub.textContent = tr.beforeLight;
+      else if (h >= setT) todaySub.textContent = tr.afterDark;
       else todaySub.textContent = '';
     }
     if (tomSub) {
-      if (h + 1 <= riseM) tomSub.textContent = 'Before light';
-      else if (h >= setM) tomSub.textContent = 'After dark';
+      if (h + 1 <= riseM) tomSub.textContent = tr.beforeLight;
+      else if (h >= setM) tomSub.textContent = tr.afterDark;
       else tomSub.textContent = '';
     }
 
@@ -903,15 +1007,16 @@
     const rEl = $(ratingId);
     const mEl = $(metricsId);
     const nowH = new Date().getHours();
-    const wholeTodayPast = (nowH > 19 || nowH < 4);
-    const isPastToday = (day === 'today' && (wholeTodayPast || (nowH >= 4 && nowH <= 19 && hour < nowH)));
+    // Only mark Today hours as past when they are actually earlier today (not after midnight)
+    const isPastToday = (day === 'today' && nowH >= 4 && hour < nowH);
 
     if (!e || isPastToday) {
-      rEl.textContent = isPastToday ? '—' : '—';
+      rEl.textContent = '—';
       rEl.className = 'rating-circle';
       rEl.style.background = '#ccc';
+      const tr = t();
       mEl.innerHTML = isPastToday
-        ? '<div class="metric missing"><span class="val">—</span><span class="lbl">past</span></div>'
+        ? `<div class="metric missing"><span class="val">—</span><span class="lbl">${tr.past}</span></div>`
         : '<div class="metric missing"><span class="val">X</span><span class="lbl">no data</span></div>';
       return;
     }
@@ -974,8 +1079,7 @@
       const tSeg = document.createElement('div');
       tSeg.className = 'seg';
       const tEntry = state.data.today && state.data.today[h];
-      const wholeTodayPast = (nowH > 19 || nowH < 4);
-      const tPast = wholeTodayPast || (nowH >= 4 && nowH <= 19 && h < nowH);
+      const tPast = (nowH >= 4 && nowH <= 19 && h < nowH);
       const tNight = (h + 1 <= riseT || h >= setT);
       if (tPast || tNight || !tEntry) {
         tSeg.style.background = '#ccc';
@@ -1078,6 +1182,7 @@
   loadSettings();          // load first so state.hour12 is correct
   buildHours();            // then build buttons using the loaded setting
   updateYardUI();
+  applyLangUI();
   if (state.lat != null) {
     fetchWeather();
   } else if (navigator.geolocation) {
