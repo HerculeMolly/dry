@@ -716,7 +716,7 @@
         if (isPostcode || (!qq.includes(',') && !/^\d/.test(qq))) {
           searchUrl += `&countryCode=GB`;
         }
-        const res = await fetch(searchUrl, { signal: AbortSignal.timeout(8000) });
+        const res = await fetchWithTimeout(searchUrl, {}, 8000);
         if (!res.ok) continue;
         const json = await res.json();
         if (json.results && json.results.length) { data = json; break; }
@@ -761,45 +761,66 @@
   }
 
   // Weather fetch
+  function fetchWithTimeout(url, options = {}, ms = 12000) {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), ms);
+    return fetch(url, { ...options, signal: ctrl.signal })
+      .finally(() => clearTimeout(timer));
+  }
+
   async function fetchWeather() {
-    if (state.lat == null) return;
+    if (state.lat == null || state.lon == null) {
+      showError('No location set. Please choose a place with the pin button.');
+      return;
+    }
     showLoading('Fetching weather…');
     state.error = null;
+    let lastErr = null;
+
+    // Primary: Open-Meteo
     try {
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${state.lat}&longitude=${state.lon}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m&daily=sunrise,sunset&timezone=auto&forecast_days=2`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(10000) });
-      if (!res.ok) throw new Error('primary failed');
+      const res = await fetchWithTimeout(url);
+      if (!res.ok) throw new Error('Open-Meteo HTTP ' + res.status);
       const json = await res.json();
+      if (!json.hourly || !json.hourly.time) throw new Error('Open-Meteo: bad data');
       processOpenMeteo(json);
       state.source = 'open-meteo';
       hideLoading();
       renderAll();
+      return;
     } catch (e) {
-      // try MET Norway
-      try {
-        const url2 = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${state.lat.toFixed(4)}&lon=${state.lon.toFixed(4)}`;
-        const res2 = await fetch(url2, {
-          headers: { 'User-Agent': 'WashDry/1.0 (personal drying helper)' },
-          signal: AbortSignal.timeout(10000)
-        });
-        if (!res2.ok) throw new Error('backup failed');
-        const json2 = await res2.json();
-        processMetNorway(json2);
-        state.source = 'met.no';
-        hideLoading();
-        renderAll();
-      } catch (e2) {
-        showError('Weather services unavailable. Check connection and try again.');
-      }
+      lastErr = e;
+      console.warn('Open-Meteo failed:', e);
     }
+
+    // Backup: MET Norway (no custom headers – browsers block User-Agent)
+    try {
+      const url2 = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${Number(state.lat).toFixed(4)}&lon=${Number(state.lon).toFixed(4)}`;
+      const res2 = await fetchWithTimeout(url2);
+      if (!res2.ok) throw new Error('MET Norway HTTP ' + res2.status);
+      const json2 = await res2.json();
+      processMetNorway(json2);
+      state.source = 'met.no';
+      hideLoading();
+      renderAll();
+      return;
+    } catch (e2) {
+      lastErr = e2;
+      console.warn('MET Norway failed:', e2);
+    }
+
+    showError('Weather services unavailable. Check connection and try again.');
   }
 
   function processOpenMeteo(json) {
     const h = json.hourly;
-    const times = h.time;
+    const times = h.time || [];
+    if (!times.length) throw new Error('No hourly times');
     const out = { today: {}, tomorrow: {}, meta: { timezone: json.timezone, elev: json.elevation } };
     const todayStr = times[0].slice(0,10);
-    const tomStr = times.find(t => t.slice(0,10) !== todayStr).slice(0,10);
+    const tomEntry = times.find(t => t.slice(0,10) !== todayStr);
+    const tomStr = tomEntry ? tomEntry.slice(0,10) : null;
 
     // Sunrise / sunset as decimal hours (e.g. 5.38 for 05:23)
     function toDecimal(iso) {
@@ -820,17 +841,17 @@
     times.forEach((t, i) => {
       const hour = parseInt(t.slice(11,13), 10);
       if (hour < 4 || hour > 19) return;
-      const day = t.slice(0,10) === todayStr ? 'today' : (t.slice(0,10) === tomStr ? 'tomorrow' : null);
+      const day = t.slice(0,10) === todayStr ? 'today' : (tomStr && t.slice(0,10) === tomStr ? 'tomorrow' : null);
       if (!day) return;
-      const wind10 = h.wind_speed_10m[i] ?? null;
-      const gust10 = h.wind_gusts_10m[i] ?? null;
+      const wind10 = h.wind_speed_10m ? h.wind_speed_10m[i] : null;
+      const gust10 = h.wind_gusts_10m ? h.wind_gusts_10m[i] : null;
       const entry = {
-        temp: h.temperature_2m[i],
-        rh: h.relative_humidity_2m[i],
-        precipProb: h.precipitation_probability[i],
-        precip: h.precipitation[i],
-        code: h.weather_code[i],
-        cloud: h.cloud_cover[i],
+        temp: h.temperature_2m ? h.temperature_2m[i] : null,
+        rh: h.relative_humidity_2m ? h.relative_humidity_2m[i] : null,
+        precipProb: h.precipitation_probability ? h.precipitation_probability[i] : null,
+        precip: h.precipitation ? h.precipitation[i] : null,
+        code: h.weather_code ? h.weather_code[i] : 0,
+        cloud: h.cloud_cover ? h.cloud_cover[i] : null,
         wind: wind10 != null ? wind10 * 0.75 : null,
         gust: gust10 != null ? gust10 * 0.75 : null,
         time: t
