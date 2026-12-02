@@ -173,7 +173,7 @@
     border: 1px solid var(--border);
   }
   .card-head {
-    display: flex; align-items: center; gap: 10px; margin-bottom: 8px;
+    display: flex; align-items: center; gap: 10px; margin-bottom: 4px;
   }
   .rating-circle {
     width: 48px; height: 48px; border-radius: 50%; color: #fff;
@@ -201,37 +201,6 @@
     min-width: 0;
   }
   /* Temperature: big number beside thermometer */
-  .metric.temp-m {
-    flex-direction: row;
-    flex-wrap: nowrap;
-    justify-content: center;
-    align-items: center; /* number, thermometer, °C share one midline */
-    gap: 3px;
-  }
-  .metric.temp-m .val.temp {
-    color: #c62828;
-    font-size: 36px;
-    font-weight: 800;
-    line-height: 1;
-  }
-  /* Tall thermometer: tube above text, bulb below text */
-  .metric.temp-m .icon-wrap {
-    width: 20px;
-    height: 90px;
-    flex-shrink: 0;
-  }
-  .metric.temp-m .icon-wrap svg {
-    width: 18px;
-    height: 90px;
-  }
-  .metric.temp-m .unit {
-    font-size: 17px;
-    font-weight: 700;
-    color: #111;
-    line-height: 1;
-    width: auto;
-    margin-top: 0;
-  }
   .metric .icon-wrap {
     width: 40px;
     height: 34px;
@@ -241,6 +210,39 @@
     position: relative;
   }
   .metric .icon-wrap svg { width: 34px; height: 34px; display: block; }
+  /* Temperature – after general icon rules so these win */
+  .metric.temp-m {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    justify-content: center;
+    align-items: center;
+    gap: 3px;
+    align-self: center;
+  }
+  .metric.temp-m .val.temp {
+    color: #c62828;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+  }
+  /* ~2× text height: tube above number, bulb below, without blowing out the row */
+  .metric.temp-m .icon-wrap {
+    width: 18px !important;
+    height: 72px !important;
+    flex-shrink: 0;
+  }
+  .metric.temp-m .icon-wrap svg {
+    width: 16px !important;
+    height: 72px !important;
+  }
+  .metric.temp-m .unit {
+    font-size: 17px;
+    font-weight: 700;
+    color: #111;
+    line-height: 1;
+    width: auto;
+    margin-top: 0;
+  }
   .metric .val {
     font-weight: 800;
     font-size: 20px;
@@ -500,7 +502,7 @@
 
   <footer>
     <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Coffee</a>
-    <span id="addHomeHint" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2">+Home Screen</span>
+    <button id="addHomeHint" type="button" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2;border:none;background:none;padding:2px;cursor:pointer;text-decoration:underline">+Home Screen</button>
     <div style="display:flex;align-items:center;gap:6px">
       <a id="brandLink" href="https://herculemolly.co.uk" target="_blank" style="color:#1565c0;text-decoration:underline;font-size:11px;text-align:right;line-height:1.25">
         Hercule Molly<br>Quality Woodcraft<br>+mini-apps
@@ -764,6 +766,15 @@
   $('geoBtn').onclick = () => getGeo();
   $('locInput').onkeydown = e => { if (e.key === 'Enter') searchLocation($('locInput').value.trim()); };
   $('btnRefresh').onclick = () => { if (state.lat != null) fetchWeather(); };
+  // Browsers cannot add to Home Screen automatically – show a short how-to
+  $('addHomeHint').onclick = () => {
+    const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+      (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const msg = isIOS
+      ? 'To install:\n1. Tap the Share button\n2. Tap “Add to Home Screen”'
+      : 'To install:\nUse your browser menu → “Add to Home Screen” or “Install app”';
+    alert(msg);
+  };
 
   async function getGeo() {
     if (!navigator.geolocation) {
