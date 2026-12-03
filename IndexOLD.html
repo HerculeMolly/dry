@@ -227,12 +227,31 @@
     line-height: 1;
   }
   .metric.temp-m .unit {
-    font-size: 17px;
-    font-weight: 700;
-    color: #111;
+    font-size: 16px;
+    font-weight: 500;
+    color: #333;
     line-height: 1;
     width: auto;
     margin: 0;
+  }
+  /* Rain % – match temp number size, blue, tighter under icon */
+  .metric.rain-m {
+    gap: 0;
+  }
+  .metric.rain-m .icon-wrap {
+    height: 28px;
+    margin-bottom: 0;
+  }
+  .metric.rain-m .icon-wrap svg {
+    width: 28px;
+    height: 28px;
+  }
+  .metric.rain-m .val.rain {
+    color: #1565c0;
+    font-size: 36px;
+    font-weight: 800;
+    line-height: 1;
+    min-width: 3ch;
   }
   .metric .val {
     font-weight: 800;
@@ -498,7 +517,7 @@
     <button id="addHomeHint" type="button" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2;border:none;background:none;padding:2px;cursor:pointer;text-decoration:underline">+Home Screen</button>
     <div style="display:flex;align-items:center;gap:6px">
       <a id="brandLink" href="https://herculemolly.co.uk" target="_blank" style="color:#1565c0;text-decoration:underline;font-size:11px;text-align:right;line-height:1.25">
-        Hercule Molly<br>Quality Woodcraft<br>+mini-apps
+        Hercule Molly<br>Quality Woodcraft
       </a>
       <a href="https://herculemolly.co.uk" target="_blank" class="footer-logo"><img src="cat-sombrero.png" alt="Hercule Molly"></a>
     </div>
@@ -526,7 +545,7 @@
       setLoc:'Set Location', useMy:'Use my location', setLocTitle:'📍 Location',
       locHint:'Enter postcode, city, Plus Code, or lat,lon',
       settings:'⚙️ Settings', infoTitle:'How ratings work',
-      coffee:'☕ Coffee', brand:'Hercule Molly', brandSub:'Quality Woodcraft<br>+mini-apps',
+      coffee:'☕ Coffee', brand:'Hercule Molly', brandSub:'Quality Woodcraft',
       overrideP:'Override +1', overrideM:'Override -1',
       beforeLight:'Before light', afterDark:'After dark', past:'past',
       setLocation:'Set location', currentLoc:'Current location',
@@ -539,7 +558,7 @@
       setLoc:'Définir', useMy:'Ma position', setLocTitle:'📍 Lieu',
       locHint:'Code postal, ville, Plus Code ou lat,lon',
       settings:'⚙️ Réglages', infoTitle:'Fonctionnement des notes',
-      coffee:'☕ Café', brand:'Hercule Molly', brandSub:'Quality Woodcraft<br>+mini-apps',
+      coffee:'☕ Café', brand:'Hercule Molly', brandSub:'Quality Woodcraft',
       overrideP:'Ajust. +1', overrideM:'Ajust. -1',
       beforeLight:'Avant le jour', afterDark:'Après la nuit', past:'passé',
       setLocation:'Choisir un lieu', currentLoc:'Position actuelle',
@@ -552,7 +571,7 @@
       setLoc:'Ort setzen', useMy:'Mein Standort', setLocTitle:'📍 Ort',
       locHint:'PLZ, Stadt, Plus Code oder lat,lon',
       settings:'⚙️ Einstellungen', infoTitle:'So funktionieren die Bewertungen',
-      coffee:'☕ Kaffee', brand:'Hercule Molly', brandSub:'Quality Woodcraft<br>+mini-apps',
+      coffee:'☕ Kaffee', brand:'Hercule Molly', brandSub:'Quality Woodcraft',
       overrideP:'Anpassung +1', overrideM:'Anpassung -1',
       beforeLight:'Vor Tageslicht', afterDark:'Nach Einbruch der Dunkelheit', past:'vergangen',
       setLocation:'Ort festlegen', currentLoc:'Aktueller Standort',
@@ -565,7 +584,7 @@
       setLoc:'Fijar ubicación', useMy:'Mi ubicación', setLocTitle:'📍 Ubicación',
       locHint:'Código postal, ciudad, Plus Code o lat,lon',
       settings:'⚙️ Ajustes', infoTitle:'Cómo funcionan las valoraciones',
-      coffee:'☕ Café', brand:'Hercule Molly', brandSub:'Quality Woodcraft<br>+mini-apps',
+      coffee:'☕ Café', brand:'Hercule Molly', brandSub:'Quality Woodcraft',
       overrideP:'Ajuste +1', overrideM:'Ajuste -1',
       beforeLight:'Antes de la luz', afterDark:'Después del anochecer', past:'pasado',
       setLocation:'Elegir ubicación', currentLoc:'Ubicación actual',
@@ -1196,8 +1215,10 @@
     }
     let r = applyYard(e.rating);
     rEl.textContent = r + '/5';
-    rEl.className = 'rating-circle';          // clear first
-    void rEl.offsetWidth;                   // force reflow so colour always updates
+    // Clear inline grey from a previous "past" state so class colours apply
+    rEl.style.background = '';
+    rEl.className = 'rating-circle';
+    void rEl.offsetWidth;
     rEl.className = 'rating-circle r' + r;
     // metrics – layout matches mockup: temp | rain% | humidity+peak | gust+wind
     const temp = e.temp;
@@ -1226,9 +1247,9 @@
         <span class="val temp">${tempNum}</span>
         <span class="unit">${tempUnit}</span>
       </div>
-      <div class="metric ${e.precipProb==null&&e.precip==null?'missing':''}">
+      <div class="metric rain-m ${e.precipProb==null&&e.precip==null?'missing':''}">
         <div class="icon-wrap">${svgRain}</div>
-        <span class="val">${ppNum}%</span>
+        <span class="val rain">${ppNum}%</span>
       </div>
       <div class="metric ${e.rh==null?'missing':''}">
         <div class="icon-wrap">
@@ -1381,6 +1402,13 @@
       <button onclick="document.getElementById('btnLoc').click()" style="margin:4px">Set location</button>
     </div>`;
   }
+
+  // Auto-refresh while the app stays open (every 30 minutes)
+  setInterval(() => {
+    if (state.lat != null && state.lon != null && !state.loading) {
+      fetchWeather();
+    }
+  }, 30 * 60 * 1000);
 
   // Init
   try {
