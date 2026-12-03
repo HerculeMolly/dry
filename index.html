@@ -284,6 +284,78 @@
     color: #333;
     line-height: 1;
   }
+  /* Humidity + peak: % in droplet, number outside, waves underline number */
+  .metric.humid-m {
+    justify-content: flex-end;
+    align-items: center;
+  }
+  .metric.humid-m .hum-top {
+    display: flex;
+    flex-direction: row;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 0;
+    margin-top: -18px;
+    position: relative;
+  }
+  .metric.humid-m .icon-wrap {
+    width: 56px;
+    height: 52px;
+    flex-shrink: 0;
+  }
+  .metric.humid-m .icon-wrap svg {
+    width: 56px;
+    height: 52px;
+  }
+  .metric.humid-m .unit.hum-pct {
+    position: absolute;
+    left: 36%;
+    top: 34%;
+    transform: translate(-50%, -50%);
+    font-size: 15px;
+    font-weight: 500;
+    color: #0d47a1;
+    line-height: 1;
+    text-shadow: 0 0 3px #fff, 0 0 3px #fff;
+    z-index: 1;
+  }
+  .metric.humid-m .val.hum {
+    color: #1565c0;
+    font-size: 34px;
+    font-weight: 800;
+    line-height: 1;
+    padding-bottom: 8px; /* sits above the wave underline from droplet */
+    margin-left: -6px;
+  }
+  .metric.humid-m .peak-block {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.1;
+  }
+  .metric.humid-m .peak-row {
+    display: flex;
+    align-items: baseline;
+    gap: 3px;
+  }
+  .metric.humid-m .peak-label {
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--muted);
+    text-transform: lowercase;
+  }
+  .metric.humid-m .peak-val {
+    font-size: 22px;
+    font-weight: 800;
+    color: #1565c0;
+    line-height: 1;
+  }
+  .metric.humid-m .peak-unit {
+    font-size: 9px;
+    font-weight: 400;
+    color: var(--muted);
+    line-height: 1.1;
+  }
   .metric .val {
     font-weight: 800;
     font-size: 18px;
@@ -297,22 +369,7 @@
     color: var(--muted);
     font-weight: 600;
   }
-  .metric .peak {
-    font-size: 10px;
-    color: var(--muted);
-    line-height: 1.15;
-  }
   .metric.missing .val { color: var(--grey); }
-  .metric .icon-wrap .overlay-pct {
-    position: absolute;
-    font-size: 11px;
-    font-weight: 800;
-    color: #0d47a1;
-    left: 50%;
-    top: 48%;
-    transform: translate(-50%, -50%);
-    text-shadow: 0 0 3px #fff, 0 0 3px #fff, 0 0 4px #fff;
-  }
   .centre-block {
     margin: 2px 10px 4px;
     padding: 6px 8px 8px;
@@ -1265,7 +1322,10 @@
     const tr = t();
 
     const svgRain = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M10 8c0-1.5 1.2-3 3-3s3 1.2 3 3c0 2-3 5-3 5s-3-3-3-5z" fill="#1565c0"/><path d="M18 11c0-1.2 1-2.5 2.5-2.5S23 9.8 23 11c0 1.6-2.5 4-2.5 4S18 12.6 18 11z" fill="#1976d2"/><path d="M7 18c0-1 0.8-2 2-2s2 0.8 2 2c0 1.3-2 3.5-2 3.5S7 19.3 7 18z" fill="#1565c0"/><path d="M14 20c0-1 0.8-2 2-2s2 0.8 2 2c0 1.3-2 3.5-2 3.5S14 21.3 14 20z" fill="#1976d2"/><path d="M21 19c0-0.9 0.7-1.8 1.8-1.8S24.6 18.1 24.6 19c0 1.2-1.8 3-1.8 3S21 20.2 21 19z" fill="#1565c0"/></svg>`;
-    const svgDrop = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 4c0 0-8 10-8 16a8 8 0 0 0 16 0c0-6-8-16-8-16z" fill="#42a5f5"/><path d="M10 20c1.5-1.5 3-2 5-1.5M14 23c1.2-1 2.5-1.3 4-1" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+    const svgDrop = `<svg viewBox="0 0 56 52" aria-hidden="true">
+      <path d="M20 4c0 0-12 14-12 24a12 12 0 0 0 24 0c0-10-12-24-12-24z" fill="#42a5f5"/>
+      <path d="M28 38c4-1.5 10-1.5 16 0M26 42c5-1.2 12-1.2 20 0M30 46c4-1 10-1 16 0" fill="none" stroke="#42a5f5" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>`;
     const svgWind = `<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M4 12h16a3 3 0 1 0-3-3" fill="none" stroke="#424242" stroke-width="2.2" stroke-linecap="round"/><path d="M4 17h20a3.5 3.5 0 1 0-3.5-3.5" fill="none" stroke="#424242" stroke-width="2.2" stroke-linecap="round"/><path d="M4 22h12a2.5 2.5 0 1 0-2.5-2.5" fill="none" stroke="#616161" stroke-width="2.2" stroke-linecap="round"/></svg>`;
 
     mEl.innerHTML = `
@@ -1280,12 +1340,21 @@
           <span class="unit rain-pct">%</span>
         </div>
       </div>
-      <div class="metric ${e.rh==null?'missing':''}">
-        <div class="icon-wrap">
-          ${svgDrop}
-          <span class="overlay-pct">${rhNum}%</span>
+      <div class="metric humid-m ${e.rh==null?'missing':''}">
+        <div class="hum-top">
+          <div class="icon-wrap" style="position:relative">
+            ${svgDrop}
+            <span class="unit hum-pct">%</span>
+          </div>
+          <span class="val hum">${rhNum}</span>
         </div>
-        <span class="peak">${tr.peak} ${peakNum} mm<br>/ hr</span>
+        <div class="peak-block">
+          <div class="peak-row">
+            <span class="peak-label">peak</span>
+            <span class="peak-val">${peakNum}</span>
+          </div>
+          <span class="peak-unit">mm/hr</span>
+        </div>
       </div>
       <div class="metric ${wind==null?'missing':''}">
         <span class="val gust">${gustNum}</span>

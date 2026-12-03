@@ -171,12 +171,18 @@
   .card {
     background: var(--card); border-radius: 12px; padding: 8px 10px;
     border: 1px solid var(--border);
-    min-height: 120px;
-  }
-  .card-head {
-    display: flex; align-items: center; gap: 8px; margin-bottom: 2px;
+    min-height: 110px;
+    display: grid;
+    grid-template-columns: 52px 1fr;
+    grid-template-rows: auto 1fr;
+    column-gap: 8px;
+    row-gap: 0;
+    align-items: start;
   }
   .rating-circle {
+    grid-column: 1;
+    grid-row: 1 / span 2;
+    align-self: center;
     width: 48px; height: 48px; border-radius: 50%; color: #fff;
     font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
@@ -185,82 +191,107 @@
       inset 0 -2px 3px rgba(0,0,0,0.18),
       0 1px 3px rgba(0,0,0,0.2);
   }
-  .card-title { font-size: 18px; font-weight: 700; }
+  .card-title-block {
+    grid-column: 2;
+    grid-row: 1;
+    min-height: 22px;
+  }
+  .card-title { font-size: 17px; font-weight: 700; line-height: 1.2; }
+  .card-sub {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 0;
+  }
   .metrics {
+    grid-column: 2;
+    grid-row: 2;
     display: grid;
-    grid-template-columns: 1.3fr 0.95fr 1.1fr 0.95fr;
-    gap: 4px;
-    align-items: center;
+    grid-template-columns: 1.25fr 1.05fr 1.1fr 1fr;
+    gap: 2px 4px;
+    align-items: end;
     text-align: center;
+    min-height: 56px;
   }
   .metric {
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
-    gap: 1px;
+    justify-content: flex-end;
+    gap: 0;
     min-width: 0;
+    position: relative;
   }
-  /* Temperature: big number beside thermometer */
   .metric .icon-wrap {
-    width: 40px;
-    height: 34px;
+    width: 36px;
+    height: 32px;
     display: flex;
     align-items: center;
     justify-content: center;
     position: relative;
   }
-  .metric .icon-wrap svg { width: 34px; height: 34px; display: block; }
-  /* Temperature – after general icon rules so these win */
+  .metric .icon-wrap svg { width: 32px; height: 32px; display: block; }
+  /* Temperature – number + unit on shared baseline */
   .metric.temp-m {
     flex-direction: row;
     flex-wrap: nowrap;
     justify-content: center;
-    align-items: baseline; /* number and unit on one line */
+    align-items: baseline;
     gap: 2px;
-    align-self: center;
+    padding-bottom: 0;
   }
   .metric.temp-m .val.temp {
     color: #c62828;
-    font-size: 36px;
+    font-size: 34px;
     font-weight: 800;
     line-height: 1;
   }
   .metric.temp-m .unit {
-    font-size: 16px;
+    font-size: 15px;
     font-weight: 500;
     color: #333;
     line-height: 1;
-    width: auto;
-    margin: 0;
   }
-  /* Rain % – match temp number size, blue, tighter under icon */
+  /* Rain – large icon rises into title band; % matches °C */
   .metric.rain-m {
-    gap: 0;
+    justify-content: flex-end;
   }
   .metric.rain-m .icon-wrap {
-    height: 28px;
-    margin-bottom: 0;
+    width: 40px;
+    height: 36px;
+    margin-top: -18px; /* up past bottom of rating circle, under title */
   }
   .metric.rain-m .icon-wrap svg {
-    width: 28px;
-    height: 28px;
+    width: 38px;
+    height: 38px;
+  }
+  .metric.rain-m .rain-line {
+    display: flex;
+    align-items: baseline;
+    justify-content: center;
+    gap: 1px;
   }
   .metric.rain-m .val.rain {
     color: #1565c0;
-    font-size: 36px;
+    font-size: 34px;
     font-weight: 800;
     line-height: 1;
-    min-width: 3ch;
+    min-width: 1.5ch;
+  }
+  .metric.rain-m .unit.rain-pct {
+    font-size: 15px;
+    font-weight: 500;
+    color: #333;
+    line-height: 1;
   }
   .metric .val {
     font-weight: 800;
-    font-size: 20px;
+    font-size: 18px;
     line-height: 1.05;
     color: #1565c0;
   }
-  .metric .val.gust { color: #424242; font-size: 18px; }
-  .metric .val.wind { color: #424242; font-size: 16px; }
+  .metric .val.gust { color: #424242; font-size: 16px; }
+  .metric .val.wind { color: #424242; font-size: 15px; }
   .metric .unit {
     font-size: 11px;
     color: var(--muted);
@@ -272,7 +303,6 @@
     line-height: 1.15;
   }
   .metric.missing .val { color: var(--grey); }
-  /* Humidity % centred on the droplet */
   .metric .icon-wrap .overlay-pct {
     position: absolute;
     font-size: 11px;
@@ -439,23 +469,19 @@
 
   <div class="cards" id="cards">
     <div class="card" id="todayCard">
-      <div class="card-head">
-        <div class="rating-circle r3" id="todayRating">—</div>
-        <div>
-          <div class="card-title" id="todayTitle">Today</div>
-          <div class="card-sub" id="todaySub"></div>
-        </div>
+      <div class="rating-circle r3" id="todayRating">—</div>
+      <div class="card-title-block">
+        <div class="card-title" id="todayTitle">Today</div>
+        <div class="card-sub" id="todaySub"></div>
       </div>
       <div class="metrics" id="todayMetrics"></div>
     </div>
 
     <div class="card" id="tomorrowCard">
-      <div class="card-head">
-        <div class="rating-circle r3" id="tomRating">—</div>
-        <div>
-          <div class="card-title" id="tomTitle">Tomorrow</div>
-          <div class="card-sub" id="tomSub"></div>
-        </div>
+      <div class="rating-circle r3" id="tomRating">—</div>
+      <div class="card-title-block">
+        <div class="card-title" id="tomTitle">Tomorrow</div>
+        <div class="card-sub" id="tomSub"></div>
       </div>
       <div class="metrics" id="tomMetrics"></div>
     </div>
@@ -1249,7 +1275,10 @@
       </div>
       <div class="metric rain-m ${e.precipProb==null&&e.precip==null?'missing':''}">
         <div class="icon-wrap">${svgRain}</div>
-        <span class="val rain">${ppNum}%</span>
+        <div class="rain-line">
+          <span class="val rain">${ppNum}</span>
+          <span class="unit rain-pct">%</span>
+        </div>
       </div>
       <div class="metric ${e.rh==null?'missing':''}">
         <div class="icon-wrap">
@@ -1348,22 +1377,18 @@
     state.loading = false;
     $('cards').innerHTML = `
       <div class="card" id="todayCard">
-        <div class="card-head">
-          <div class="rating-circle r3" id="todayRating">—</div>
-          <div>
-            <div class="card-title" id="todayTitle">Today</div>
-            <div class="card-sub" id="todaySub"></div>
-          </div>
+        <div class="rating-circle r3" id="todayRating">—</div>
+        <div class="card-title-block">
+          <div class="card-title" id="todayTitle">Today</div>
+          <div class="card-sub" id="todaySub"></div>
         </div>
         <div class="metrics" id="todayMetrics"></div>
       </div>
       <div class="card" id="tomorrowCard">
-        <div class="card-head">
-          <div class="rating-circle r3" id="tomRating">—</div>
-          <div>
-            <div class="card-title" id="tomTitle">Tomorrow</div>
-            <div class="card-sub" id="tomSub"></div>
-          </div>
+        <div class="rating-circle r3" id="tomRating">—</div>
+        <div class="card-title-block">
+          <div class="card-title" id="tomTitle">Tomorrow</div>
+          <div class="card-sub" id="tomSub"></div>
         </div>
         <div class="metrics" id="tomMetrics"></div>
       </div>`;
