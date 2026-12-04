@@ -655,6 +655,28 @@
       <button id="yardZero" class="active">0</button>
       <button id="yardPlus">+1</button>
     </div>
+    <p style="font-size:13px;margin:10px 0 4px">Time-block overrides (±1)</p>
+    <p style="font-size:11px;color:var(--muted);margin:0 0 6px">Morning 4–10 · Midday 11–14 · Afternoon 15–19</p>
+    <div style="display:flex;flex-direction:column;gap:6px">
+      <div class="unit-row" style="margin-bottom:0">
+        <span style="width:72px;font-size:12px;font-weight:600;align-self:center">Morning</span>
+        <button id="tbMornMinus">−1</button>
+        <button id="tbMornZero" class="active">0</button>
+        <button id="tbMornPlus">+1</button>
+      </div>
+      <div class="unit-row" style="margin-bottom:0">
+        <span style="width:72px;font-size:12px;font-weight:600;align-self:center">Midday</span>
+        <button id="tbMidMinus">−1</button>
+        <button id="tbMidZero" class="active">0</button>
+        <button id="tbMidPlus">+1</button>
+      </div>
+      <div class="unit-row" style="margin-bottom:0">
+        <span style="width:72px;font-size:12px;font-weight:600;align-self:center">Afternoon</span>
+        <button id="tbAftMinus">−1</button>
+        <button id="tbAftZero" class="active">0</button>
+        <button id="tbAftPlus">+1</button>
+      </div>
+    </div>
   </div>
 
   <div class="expander" id="expInfo">
@@ -665,7 +687,8 @@
       <b>3/5 Slow</b> – humidity or mild conditions slow drying<br>
       <b>4/5 Good</b> – decent wind or warmth, low rain risk<br>
       <b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br>
-      Your backyard layout can change real drying time by 20-30%. Use the yard ±1 control if your space is very sheltered or very open and sunny.
+      Your backyard layout can change real drying time by 20-30%. Use the yard ±1 control if your space is very sheltered or very open and sunny.<br><br>
+      Time-block overrides (Morning / Midday / Afternoon) let you nudge whole parts of the day ±1 when your site is systematically better or worse at those times (e.g. morning shade, afternoon sun).
     </p>
   </div>
 
@@ -689,6 +712,10 @@
     hour12: true,
     yard: 0,
     fabric: 'normal', // light | normal | heavy
+    // Time-block overrides: −1 / 0 / +1 applied only to hours in that block
+    tbMorning: 0,   // 04–10
+    tbMidday: 0,    // 11–14
+    tbAfternoon: 0, // 15–19
     selectedHour: null,
     data: null,
     source: 'open-meteo',
@@ -709,7 +736,7 @@
       setLocation:'Set location', currentLoc:'Current location',
       months:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
       addHome:'+Home Screen',
-      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br><b>Light / Normal / Heavy</b> – fabric thickness. Light dries faster (rating +1), Heavy slower (rating −1).<br><br>Your backyard layout can change real drying time by 20-30%. Use the yard ±1 control if your space is very sheltered or very open and sunny.'
+      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br><b>Light / Normal / Heavy</b> – fabric thickness. Light dries faster (rating +1), Heavy slower (rating −1).<br><br>Your backyard layout can change real drying time by 20-30%. Use the yard ±1 control if your space is very sheltered or very open and sunny.<br><br>Time-block overrides (Morning 4–10 / Midday 11–14 / Afternoon 15–19) let you nudge whole parts of the day ±1 when your site is systematically better or worse at those times.'
     },
     fr: {
       today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic',
@@ -930,6 +957,40 @@
       badge.textContent = state.yard > 0 ? tr.overrideP : tr.overrideM;
     }
   }
+
+  // Time-block overrides (−1 / 0 / +1)
+  function setTimeBlock(block, val) {
+    if (block === 'morning') state.tbMorning = val;
+    else if (block === 'midday') state.tbMidday = val;
+    else if (block === 'afternoon') state.tbAfternoon = val;
+    updateTimeBlockUI();
+    renderMetrics();
+    renderBars();
+    saveSettings();
+  }
+  function updateTimeBlockUI() {
+    const map = {
+      morning:   { val: state.tbMorning,   minus: 'tbMornMinus', zero: 'tbMornZero', plus: 'tbMornPlus' },
+      midday:    { val: state.tbMidday,    minus: 'tbMidMinus',  zero: 'tbMidZero',  plus: 'tbMidPlus'  },
+      afternoon: { val: state.tbAfternoon, minus: 'tbAftMinus',  zero: 'tbAftZero',  plus: 'tbAftPlus'  }
+    };
+    Object.keys(map).forEach(k => {
+      const m = map[k];
+      [m.minus, m.zero, m.plus].forEach(id => { const el = $(id); if (el) el.classList.remove('active'); });
+      if (m.val === -1) { const el = $(m.minus); if (el) el.classList.add('active'); }
+      else if (m.val === 1) { const el = $(m.plus); if (el) el.classList.add('active'); }
+      else { const el = $(m.zero); if (el) el.classList.add('active'); }
+    });
+  }
+  $('tbMornMinus').onclick = () => setTimeBlock('morning', -1);
+  $('tbMornZero').onclick  = () => setTimeBlock('morning', 0);
+  $('tbMornPlus').onclick  = () => setTimeBlock('morning', 1);
+  $('tbMidMinus').onclick  = () => setTimeBlock('midday', -1);
+  $('tbMidZero').onclick   = () => setTimeBlock('midday', 0);
+  $('tbMidPlus').onclick   = () => setTimeBlock('midday', 1);
+  $('tbAftMinus').onclick  = () => setTimeBlock('afternoon', -1);
+  $('tbAftZero').onclick   = () => setTimeBlock('afternoon', 0);
+  $('tbAftPlus').onclick   = () => setTimeBlock('afternoon', 1);
 
   // Location
   $('setLocBtn').onclick = () => searchLocation($('locInput').value.trim());
@@ -1281,9 +1342,16 @@
     if (state.fabric === 'heavy') return -1;
     return 0;
   }
-  function applyYard(r) {
+  function timeBlockDelta(hour) {
+    if (hour >= 4 && hour <= 10) return state.tbMorning;
+    if (hour >= 11 && hour <= 14) return state.tbMidday;
+    if (hour >= 15 && hour <= 19) return state.tbAfternoon;
+    return 0;
+  }
+  function applyYard(r, hour) {
     if (r == null) return null;
-    return Math.max(1, Math.min(5, r + state.yard + fabricDelta()));
+    const tb = (hour != null) ? timeBlockDelta(hour) : 0;
+    return Math.max(1, Math.min(5, r + state.yard + fabricDelta() + tb));
   }
   function updateFabricUI() {
     ['fabLight','fabNormal','fabHeavy'].forEach(id => {
@@ -1394,7 +1462,7 @@
         : '<div class="metric missing"><span class="val">X</span><span class="lbl">no data</span></div>';
       return;
     }
-    let r = applyYard(e.rating);
+    let r = applyYard(e.rating, hour);
     rEl.textContent = r + '/5';
     // Clear inline grey from a previous "past" state so class colours apply
     rEl.style.background = '';
@@ -1505,7 +1573,7 @@
         tSeg.style.background = '#ccc';
         tSeg.classList.add('past');
       } else {
-        const r = applyYard(tEntry.rating);
+        const r = applyYard(tEntry.rating, h);
         tSeg.style.background = getComputedStyle(document.documentElement).getPropertyValue('--r'+r) || '#999';
       }
       if (h === selH) tSeg.classList.add('selected');
@@ -1527,7 +1595,7 @@
       if (mNight || !mEntry) {
         mSeg.style.background = '#ccc';
       } else {
-        const r = applyYard(mEntry.rating);
+        const r = applyYard(mEntry.rating, h);
         mSeg.style.background = getComputedStyle(document.documentElement).getPropertyValue('--r'+r) || '#999';
       }
       if (h === selH) mSeg.classList.add('selected');
@@ -1568,7 +1636,8 @@
       localStorage.setItem('washdry', JSON.stringify({
         lat: state.lat, lon: state.lon, place: state.place,
         unitTemp: state.unitTemp, unitSpeed: state.unitSpeed, lang: state.lang,
-        hour12: state.hour12, yard: state.yard, fabric: state.fabric
+        hour12: state.hour12, yard: state.yard, fabric: state.fabric,
+        tbMorning: state.tbMorning, tbMidday: state.tbMidday, tbAfternoon: state.tbAfternoon
       }));
     } catch(e){}
   }
@@ -1582,6 +1651,9 @@
       if (s.hour12 != null) state.hour12 = s.hour12;
       if (s.yard != null) state.yard = s.yard;
       if (s.fabric) state.fabric = s.fabric;
+      if (s.tbMorning != null) state.tbMorning = s.tbMorning;
+      if (s.tbMidday != null) state.tbMidday = s.tbMidday;
+      if (s.tbAfternoon != null) state.tbAfternoon = s.tbAfternoon;
       // sync UI buttons
       document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('active', b.dataset.unit === state.unitTemp));
       document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', b.dataset.speed === state.unitSpeed));
@@ -1589,6 +1661,7 @@
       document.querySelectorAll('[data-hour]').forEach(b => b.classList.toggle('active', (b.dataset.hour === '12') === state.hour12));
       updateYardUI();
       updateFabricUI();
+      updateTimeBlockUI();
     } catch(e){}
   }
   function showError(msg) {
@@ -1611,6 +1684,7 @@
     loadSettings();
     buildHours();
     updateYardUI();
+    updateTimeBlockUI();
     applyLangUI();
     if (state.lat != null && state.lon != null && Number.isFinite(Number(state.lat))) {
       fetchWeather();

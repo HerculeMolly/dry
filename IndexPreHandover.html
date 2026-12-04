@@ -194,7 +194,7 @@
   .card {
     background: var(--card); border-radius: 12px; padding: 8px 10px;
     border: 1px solid var(--border);
-    min-height: 110px;
+    min-height: 100px;
     display: grid;
     grid-template-columns: 52px 1fr;
     grid-template-rows: auto 1fr;
@@ -205,7 +205,8 @@
   .rating-circle {
     grid-column: 1;
     grid-row: 1 / span 2;
-    align-self: center;
+    align-self: start;
+    margin-top: 2px;
     width: 48px; height: 48px; border-radius: 50%; color: #fff;
     font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
@@ -231,10 +232,11 @@
     grid-row: 2;
     display: grid;
     grid-template-columns: 1.25fr 1.05fr 1.1fr 1fr;
-    gap: 2px 4px;
+    gap: 0 4px;
     align-items: end;
     text-align: center;
-    min-height: 56px;
+    min-height: 48px;
+    margin-top: -4px;
   }
   .metric {
     display: flex;
@@ -400,28 +402,36 @@
     color: transparent;
     -webkit-text-stroke: 1.6px #757575;
     text-stroke: 1.6px #757575;
-    margin-bottom: 1px;
+    margin-bottom: 0;
     letter-spacing: 0.02em;
   }
+  .metric.wind-m .wind-mid {
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+  }
   .metric.wind-m .icon-wrap {
-    width: 34px;
-    height: 28px;
+    width: 32px;
+    height: 26px;
     margin: 0;
   }
   .metric.wind-m .icon-wrap svg {
-    width: 32px;
-    height: 28px;
+    width: 30px;
+    height: 26px;
+  }
+  .metric.wind-m .unit {
+    font-size: 10px;
+    font-weight: 400;
+    color: var(--muted);
+    line-height: 1;
   }
   .metric.wind-m .val.wind {
     color: #111;
     font-size: 34px;
     font-weight: 800;
     line-height: 1;
-  }
-  .metric.wind-m .unit {
-    font-size: 11px;
-    font-weight: 600;
-    color: var(--muted);
   }
   .metric .unit {
     font-size: 11px;
@@ -1446,9 +1456,11 @@
       </div>
       <div class="metric wind-m ${wind==null?'missing':''}">
         <span class="val gust">${gustNum}</span>
-        <div class="icon-wrap">${svgWind}</div>
+        <div class="wind-mid">
+          <div class="icon-wrap">${svgWind}</div>
+          <span class="unit">${speedUnit}</span>
+        </div>
         <span class="val wind">${windNum}</span>
-        <span class="unit">${speedUnit}</span>
       </div>
     `;
   }
