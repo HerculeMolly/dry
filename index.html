@@ -302,6 +302,24 @@
     text-shadow: 0 0 4px #fff, 0 0 2px #fff;
     line-height: 1.15;
   }
+  /* Mini key card inside Guide */
+  .guide-key {
+    transform: scale(0.82);
+    transform-origin: top center;
+    margin: 6px 0 2px;
+    pointer-events: none;
+  }
+  .guide-key .card {
+    min-height: 96px;
+    height: 96px;
+  }
+  .storage-note {
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+    line-height: 1.3;
+    margin: 6px 0 0;
+  }
   .metric {
     display: flex;
     flex-direction: column;
@@ -761,6 +779,7 @@
       <button id="showKeyToggle" class="active">Show key</button>
       <button id="hideKeyToggle">Hide key</button>
     </div>
+    <p class="storage-note" id="storageNote">Settings are saved on this device for this way of opening the app (Home Screen and Safari keep separate copies on iPhone).</p>
     <p style="font-size:11px;margin:8px 0 5px;line-height:1.35;color:var(--muted);text-align:center">
       These are about <i>your garden</i>, <b style="font-weight:700;color:var(--text)">not</b> <i>today’s forecast</i>.
     </p>
@@ -810,7 +829,40 @@
 
   <div class="expander" id="expInfo">
     <h3>How ratings work</h3>
-    <p style="font-size:13px;line-height:1.4">
+    <div class="guide-key" id="guideKeyCard">
+      <div class="card key-card" style="position:relative">
+        <div class="rating-circle r4">4/5</div>
+        <div class="card-title-block">
+          <div class="card-title">Today</div>
+        </div>
+        <div class="metrics">
+          <div class="metric temp-m"><span class="val temp">18</span><span class="unit">°C</span></div>
+          <div class="metric rain-m">
+            <div class="icon-wrap"></div>
+            <div class="rain-line"><span class="val rain">10</span><span class="unit rain-pct">%</span></div>
+          </div>
+          <div class="metric humid-m">
+            <div class="hum-top"><span class="val hum">65</span></div>
+            <div class="peak-block"><div class="peak-row"><span class="peak-label">peak</span><span class="peak-val">0.0</span></div><span class="peak-unit">mm/hr</span></div>
+          </div>
+          <div class="metric wind-m">
+            <span class="val gust">18</span>
+            <div class="wind-mid"><span class="unit">mph</span></div>
+            <span class="val wind">9</span>
+          </div>
+        </div>
+        <div class="key-overlay">
+          <div></div>
+          <div class="key-metrics">
+            <span>Temp</span>
+            <span>Rain<br>chance</span>
+            <span>Humidity<br>+ peak</span>
+            <span>Gust<br>+ wind</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <p id="infoBody" style="font-size:13px;line-height:1.4;margin-top:4px">
       <b>1/5 Rain</b> – high chance of rain or wet conditions<br>
       <b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br>
       <b>3/5 Slow</b> – humidity or mild conditions slow drying<br>
@@ -820,7 +872,7 @@
       <b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br>
       <b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items<br><br>
       Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br>
-      <b>Sun / Wind by time of day</b> – tell the model if your site gets less or more sun or wind than the open-air forecast (e.g. morning shade, windy afternoon). These change the drying physics, not just the number.
+      <b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes.
     </p>
   </div>
 
@@ -869,7 +921,7 @@
       setLocation:'Set location', currentLoc:'Current location',
       months:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
       addHome:'+Home Screen',
-      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster, rating +1)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower, rating −1)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – tell the model if your site gets less or more sun or wind than the open-air forecast (e.g. morning shade, windy afternoon). These change the drying physics, not just the number.'
+      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster, rating +1)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower, rating −1)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not just the number.'
     },
     fr: {
       today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic',
@@ -1037,7 +1089,7 @@
     if (setTitle) setTitle.textContent = tr.settings;
     const infoTitle = document.querySelector('#expInfo h3');
     if (infoTitle) infoTitle.textContent = tr.infoTitle;
-    const infoBody = document.querySelector('#expInfo p');
+    const infoBody = $('infoBody') || document.querySelector('#expInfo p');
     if (infoBody && tr.guideBody) infoBody.innerHTML = tr.guideBody;
     const coffee = $('coffeeLink');
     if (coffee) coffee.textContent = tr.coffee;

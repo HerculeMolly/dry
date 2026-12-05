@@ -3,6 +3,13 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="WashDry">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" href="cat-hanging.png">
+<link rel="icon" type="image/png" href="cat-hanging.png">
 <title>WashDry</title>
 <style>
   :root {
@@ -194,13 +201,15 @@
   .card {
     background: var(--card); border-radius: 12px; padding: 8px 10px;
     border: 1px solid var(--border);
-    min-height: 100px;
+    min-height: 112px;
+    height: 112px;
     display: grid;
     grid-template-columns: 58px 1fr;
     grid-template-rows: auto 1fr;
     column-gap: 8px;
     row-gap: 0;
     align-items: start;
+    overflow: hidden;
   }
   .rating-circle {
     grid-column: 1;
@@ -241,8 +250,57 @@
     gap: 0 4px;
     align-items: end;
     text-align: center;
-    min-height: 48px;
+    min-height: 56px;
+    height: 56px;
     margin-top: -4px;
+  }
+  /* Loading / key sample card */
+  .load-wrap {
+    padding: 4px 10px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .load-status {
+    text-align: center;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--muted);
+    min-height: 20px;
+  }
+  .load-banter {
+    text-align: center;
+    font-size: 12px;
+    color: #1565c0;
+    font-style: italic;
+    min-height: 18px;
+  }
+  .key-card {
+    position: relative;
+    opacity: 0.72;
+  }
+  .key-overlay {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    grid-template-columns: 58px 1fr;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .key-overlay .key-metrics {
+    grid-column: 2;
+    display: grid;
+    grid-template-columns: 1.25fr 1.05fr 1.1fr 1fr;
+    align-items: end;
+    padding: 0 10px 10px 0;
+  }
+  .key-overlay span {
+    font-size: 10px;
+    font-weight: 700;
+    color: #0d47a1;
+    text-align: center;
+    text-shadow: 0 0 4px #fff, 0 0 2px #fff;
+    line-height: 1.15;
   }
   .metric {
     display: flex;
@@ -698,7 +756,12 @@
       <button id="yardZero" class="active">0</button>
       <button id="yardPlus">+1</button>
     </div>
-    <p style="font-size:11px;margin:8px 0 5px;line-height:1.35;color:var(--muted)">
+    <p style="font-size:12px;margin:8px 0 3px">Metric key on load</p>
+    <div class="unit-row" style="margin-bottom:4px">
+      <button id="showKeyToggle" class="active">Show key</button>
+      <button id="hideKeyToggle">Hide key</button>
+    </div>
+    <p style="font-size:11px;margin:8px 0 5px;line-height:1.35;color:var(--muted);text-align:center">
       These are about <i>your garden</i>, <b style="font-weight:700;color:var(--text)">not</b> <i>today’s forecast</i>.
     </p>
     <!-- Sun | period labels | Wind -->
@@ -785,6 +848,7 @@
     // These scale the physics (S, ΔT, s), not the final rating number
     sun:  { morning: 0, midday: 0, afternoon: 0 },
     wind: { morning: 0, midday: 0, afternoon: 0 },
+    showKey: true, // first-run / settings toggle for metric key overlay
     selectedHour: null,
     data: null,
     source: 'open-meteo',
@@ -1012,6 +1076,14 @@
   $('yardMinus').onclick = () => { state.yard = -1; updateYardUI(); renderMetrics(); renderBars(); saveSettings(); };
   $('yardZero').onclick  = () => { state.yard = 0;  updateYardUI(); renderMetrics(); renderBars(); saveSettings(); };
   $('yardPlus').onclick  = () => { state.yard = 1;  updateYardUI(); renderMetrics(); renderBars(); saveSettings(); };
+  function updateKeyToggleUI() {
+    const on = state.showKey !== false;
+    const a = $('showKeyToggle'), b = $('hideKeyToggle');
+    if (a) a.classList.toggle('active', on);
+    if (b) b.classList.toggle('active', !on);
+  }
+  $('showKeyToggle').onclick = () => { state.showKey = true; updateKeyToggleUI(); saveSettings(); };
+  $('hideKeyToggle').onclick = () => { state.showKey = false; updateKeyToggleUI(); saveSettings(); };
   function updateYardUI() {
     ['yardMinus','yardZero','yardPlus'].forEach(id => $(id).classList.remove('active'));
     if (state.yard === -1) $('yardMinus').classList.add('active');
@@ -1019,24 +1091,22 @@
     else $('yardZero').classList.add('active');
     updateOverrideBadge();
   }
-  // Show when yard or local sun/wind conditions differ from default for the selected hour
+  // Combined override badge for yard + sun/wind of the selected hour
   function updateOverrideBadge() {
     const badge = $('yardBadge');
     if (!badge) return;
-    const tr = t();
     const h = state.selectedHour;
     let parts = [];
-    if (state.yard !== 0) {
-      parts.push(state.yard > 0 ? (tr.overrideP || 'Yard +1') : (tr.overrideM || 'Yard −1'));
-    }
+    if (state.yard === 1) parts.push('Yard+');
+    if (state.yard === -1) parts.push('Yard−');
     if (h != null) {
       const p = periodForHour(h);
-      const sunO = state.sun[p] || 0;
-      const windO = state.wind[p] || 0;
-      if (sunO === 1) parts.push('Sun+');
-      if (sunO === -1) parts.push('Sun−');
-      if (windO === 1) parts.push('Wind+');
-      if (windO === -1) parts.push('Wind−');
+      const sunO = (state.sun && state.sun[p]) || 0;
+      const windO = (state.wind && state.wind[p]) || 0;
+      if (sunO === 1) parts.push('Sun more');
+      if (sunO === -1) parts.push('Sun less');
+      if (windO === 1) parts.push('Wind more');
+      if (windO === -1) parts.push('Wind less');
     }
     if (parts.length === 0) {
       badge.style.display = 'none';
@@ -1055,6 +1125,8 @@
     return 'midday';
   }
   function setSunWind(period, kind, val) {
+    if (!state.sun) state.sun = { morning: 0, midday: 0, afternoon: 0 };
+    if (!state.wind) state.wind = { morning: 0, midday: 0, afternoon: 0 };
     if (kind === 'sun') state.sun[period] = val;
     else state.wind[period] = val;
     updateSunWindUI();
@@ -1075,10 +1147,13 @@
     saveSettings();
   }
   function updateSunWindUI() {
+    if (!state.sun) state.sun = { morning: 0, midday: 0, afternoon: 0 };
+    if (!state.wind) state.wind = { morning: 0, midday: 0, afternoon: 0 };
     document.querySelectorAll('.sw-row').forEach(row => {
       const period = row.dataset.period;
       const kind = row.dataset.kind;
-      const val = state[kind][period];
+      const bag = state[kind] || {};
+      const val = bag[period] != null ? bag[period] : 0;
       row.querySelectorAll('button').forEach(b => {
         b.classList.toggle('active', +b.dataset.val === val);
       });
@@ -1241,6 +1316,11 @@
       .finally(() => clearTimeout(timer));
   }
 
+  function setLoadStatus(msg) {
+    const el = $('loadStatus');
+    if (el) el.textContent = msg;
+  }
+
   async function fetchWeather() {
     const lat = Number(state.lat);
     const lon = Number(state.lon);
@@ -1254,6 +1334,7 @@
 
     // 1) Open-Meteo full request
     try {
+      setLoadStatus('Fetching weather…');
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,shortwave_radiation&daily=sunrise,sunset&timezone=auto&forecast_days=2`;
       const res = await fetchWithTimeout(url);
       const json = await res.json().catch(() => ({}));
@@ -1271,6 +1352,7 @@
 
     // 2) Open-Meteo simpler request (no daily) – sometimes succeeds when full fails
     try {
+      setLoadStatus('Retrying forecast…');
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,shortwave_radiation&timezone=auto&forecast_days=2`;
       const res = await fetchWithTimeout(url);
       const json = await res.json().catch(() => ({}));
@@ -1288,6 +1370,7 @@
 
     // 3) MET Norway backup
     try {
+      setLoadStatus('Trying backup weather…');
       const url2 = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`;
       const res2 = await fetchWithTimeout(url2);
       if (!res2.ok) throw new Error('MET Norway HTTP ' + res2.status);
@@ -1761,12 +1844,83 @@
     if (state.selectedHour != null) updateNowArrowDim(state.selectedHour);
   }
 
+  const BANTER = [
+    ['Top cat: Asking the clouds…', 'Workshop cat: We’ll hurry — I’m freezing.'],
+    ['Top cat: Fetching the forecast…', 'Workshop cat: Tell them the washing’s waiting.'],
+    ['Top cat: Trying the backup weather…', 'Workshop cat: Any port in a storm.'],
+    ['Top cat: Almost there…', 'Workshop cat: Pegs at the ready.']
+  ];
+  let banterTimer = null;
+  let banterIdx = 0;
+
+  function sampleCardHTML(withKey) {
+    // Subdued example metrics matching real card layout
+    const key = withKey ? `
+      <div class="key-overlay">
+        <div></div>
+        <div class="key-metrics">
+          <span>Temp</span>
+          <span>Rain<br>chance</span>
+          <span>Humidity<br>+ peak</span>
+          <span>Gust<br>+ wind</span>
+        </div>
+      </div>` : '';
+    return `
+      <div class="card key-card" style="position:relative">
+        <div class="rating-circle r4">4/5</div>
+        <div class="card-title-block">
+          <div class="card-title">Today</div>
+          <div class="card-sub" style="display:none"></div>
+        </div>
+        <div class="metrics">
+          <div class="metric temp-m"><span class="val temp">18</span><span class="unit">°C</span></div>
+          <div class="metric rain-m">
+            <div class="icon-wrap"></div>
+            <div class="rain-line"><span class="val rain">10</span><span class="unit rain-pct">%</span></div>
+          </div>
+          <div class="metric humid-m">
+            <div class="hum-top"><span class="val hum">65</span></div>
+            <div class="peak-block"><div class="peak-row"><span class="peak-label">peak</span><span class="peak-val">0.0</span></div><span class="peak-unit">mm/hr</span></div>
+          </div>
+          <div class="metric wind-m">
+            <span class="val gust">18</span>
+            <div class="wind-mid"><span class="unit">mph</span></div>
+            <span class="val wind">9</span>
+          </div>
+        </div>
+        ${key}
+      </div>`;
+  }
+
   function showLoading(msg) {
     state.loading = true;
-    $('cards').innerHTML = `<div class="error-box">${msg}</div>`;
+    if (banterTimer) { clearInterval(banterTimer); banterTimer = null; }
+    banterIdx = 0;
+    const showKey = state.showKey !== false;
+    $('cards').innerHTML = `
+      <div class="load-wrap">
+        <div class="load-status" id="loadStatus">${msg || 'Loading…'}</div>
+        <div class="load-banter" id="loadBanter"></div>
+        ${sampleCardHTML(showKey)}
+      </div>`;
+    // Start light banter only if wait stretches past 1.5 s
+    setTimeout(() => {
+      if (!state.loading) return;
+      const pair = BANTER[banterIdx % BANTER.length];
+      const el = $('loadBanter');
+      if (el) el.textContent = pair[0] + '  ·  ' + pair[1];
+      banterTimer = setInterval(() => {
+        if (!state.loading) { clearInterval(banterTimer); banterTimer = null; return; }
+        banterIdx++;
+        const p = BANTER[banterIdx % BANTER.length];
+        const e2 = $('loadBanter');
+        if (e2) e2.textContent = p[0] + '  ·  ' + p[1];
+      }, 2800);
+    }, 1500);
   }
   function hideLoading() {
     state.loading = false;
+    if (banterTimer) { clearInterval(banterTimer); banterTimer = null; }
     $('cards').innerHTML = `
       <div class="card" id="todayCard">
         <div class="rating-circle r3" id="todayRating">—</div>
@@ -1788,17 +1942,30 @@
 
   function saveSettings() {
     try {
-      localStorage.setItem('washdry', JSON.stringify({
+      const payload = {
         lat: state.lat, lon: state.lon, place: state.place,
         unitTemp: state.unitTemp, unitSpeed: state.unitSpeed, lang: state.lang,
         hour12: state.hour12, yard: state.yard, fabric: state.fabric,
-        sun: state.sun, wind: state.wind
-      }));
-    } catch(e){}
+        sun: {
+          morning: (state.sun && state.sun.morning) || 0,
+          midday: (state.sun && state.sun.midday) || 0,
+          afternoon: (state.sun && state.sun.afternoon) || 0
+        },
+        wind: {
+          morning: (state.wind && state.wind.morning) || 0,
+          midday: (state.wind && state.wind.midday) || 0,
+          afternoon: (state.wind && state.wind.afternoon) || 0
+        },
+        showKey: state.showKey !== false
+      };
+      localStorage.setItem('washdry', JSON.stringify(payload));
+    } catch(e){ console.warn('saveSettings failed', e); }
   }
   function loadSettings() {
     try {
-      const s = JSON.parse(localStorage.getItem('washdry') || '{}');
+      const raw = localStorage.getItem('washdry');
+      if (!raw) return;
+      const s = JSON.parse(raw);
       if (s.lat != null) { state.lat = s.lat; state.lon = s.lon; state.place = s.place || ''; }
       if (s.unitTemp) state.unitTemp = s.unitTemp;
       if (s.unitSpeed) state.unitSpeed = s.unitSpeed;
@@ -1806,8 +1973,21 @@
       if (s.hour12 != null) state.hour12 = s.hour12;
       if (s.yard != null) state.yard = s.yard;
       if (s.fabric) state.fabric = s.fabric;
-      if (s.sun) state.sun = Object.assign({ morning:0, midday:0, afternoon:0 }, s.sun);
-      if (s.wind) state.wind = Object.assign({ morning:0, midday:0, afternoon:0 }, s.wind);
+      if (s.sun && typeof s.sun === 'object') {
+        state.sun = {
+          morning: s.sun.morning != null ? s.sun.morning : 0,
+          midday: s.sun.midday != null ? s.sun.midday : 0,
+          afternoon: s.sun.afternoon != null ? s.sun.afternoon : 0
+        };
+      }
+      if (s.wind && typeof s.wind === 'object') {
+        state.wind = {
+          morning: s.wind.morning != null ? s.wind.morning : 0,
+          midday: s.wind.midday != null ? s.wind.midday : 0,
+          afternoon: s.wind.afternoon != null ? s.wind.afternoon : 0
+        };
+      }
+      if (s.showKey != null) state.showKey = !!s.showKey;
       // sync UI buttons
       document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('active', b.dataset.unit === state.unitTemp));
       document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', b.dataset.speed === state.unitSpeed));
@@ -1816,7 +1996,9 @@
       updateYardUI();
       updateFabricUI();
       updateSunWindUI();
-    } catch(e){}
+      const keyToggle = $('showKeyToggle');
+      if (keyToggle) keyToggle.classList.toggle('active', state.showKey !== false);
+    } catch(e){ console.warn('loadSettings failed', e); }
   }
   function showError(msg) {
     state.loading = false;
@@ -1839,6 +2021,7 @@
     buildHours();
     updateYardUI();
     updateSunWindUI();
+    updateKeyToggleUI();
     applyLangUI();
     if (state.lat != null && state.lon != null && Number.isFinite(Number(state.lat))) {
       fetchWeather();
