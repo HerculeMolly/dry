@@ -291,16 +291,19 @@
     grid-column: 2;
     display: grid;
     grid-template-columns: 1.25fr 1.05fr 1.1fr 1fr;
-    align-items: end;
-    padding: 0 10px 10px 0;
+    align-items: start;
+    padding: 22px 8px 0 0;
   }
   .key-overlay span {
-    font-size: 10px;
-    font-weight: 700;
+    font-size: 12px;
+    font-weight: 800;
     color: #0d47a1;
     text-align: center;
-    text-shadow: 0 0 4px #fff, 0 0 2px #fff;
+    text-shadow: 0 0 6px #fff, 0 0 3px #fff, 0 1px 0 #fff;
     line-height: 1.15;
+    background: rgba(255,255,255,0.55);
+    border-radius: 4px;
+    padding: 1px 2px;
   }
   /* Mini key card inside Guide */
   .guide-key {
@@ -872,7 +875,7 @@
       <b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br>
       <b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items<br><br>
       Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br>
-      <b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes.
+      <b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.
     </p>
   </div>
 
@@ -921,7 +924,7 @@
       setLocation:'Set location', currentLoc:'Current location',
       months:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
       addHome:'+Home Screen',
-      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster, rating +1)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower, rating −1)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not just the number.'
+      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster, rating +1)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower, rating −1)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.'
     },
     fr: {
       today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic',
@@ -1000,26 +1003,97 @@
     hourRow.appendChild(pmRow);
   }
 
-  function selectHour(h) {
+  // opts.scrubbing: live drag on colour grid — update metrics + selection ring only;
+  // hour buttons and full bar rebuild wait until release.
+  function selectHour(h, opts) {
+    const scrubbing = opts && opts.scrubbing;
     const changed = state.selectedHour !== h;
     state.selectedHour = h;
-    document.querySelectorAll('.hour-btn').forEach(b => {
-      b.classList.toggle('selected', +b.dataset.hour === h);
+    if (!scrubbing) {
+      document.querySelectorAll('.hour-btn').forEach(b => {
+        b.classList.toggle('selected', +b.dataset.hour === h);
+      });
+    }
+    // Move selection ring without rebuilding strip colours
+    document.querySelectorAll('.rating-strip .seg').forEach(seg => {
+      const sh = seg.dataset.hour != null ? +seg.dataset.hour : null;
+      seg.classList.toggle('selected', sh === h);
     });
     updateNowArrowDim(h);
     updateOverrideBadge();
     renderMetrics();
-    renderBars(); // refresh selected highlight on strips
-    // short pulse on the time pill when hour changes
-    if (changed) {
-      const pill = $('selectedRange');
-      if (pill) {
-        pill.classList.remove('pulse');
-        void pill.offsetWidth;
-        pill.classList.add('pulse');
-        setTimeout(() => pill.classList.remove('pulse'), 180);
+    if (!scrubbing) {
+      // short pulse on the time pill when hour changes via tap/button
+      if (changed) {
+        const pill = $('selectedRange');
+        if (pill) {
+          pill.classList.remove('pulse');
+          void pill.offsetWidth;
+          pill.classList.add('pulse');
+          setTimeout(() => pill.classList.remove('pulse'), 180);
+        }
       }
     }
+  }
+
+  function syncHourButtons() {
+    const h = state.selectedHour;
+    document.querySelectorAll('.hour-btn').forEach(b => {
+      b.classList.toggle('selected', +b.dataset.hour === h);
+    });
+  }
+
+  // Grid scrub: drag on today/tomorrow colour strips
+  function bindStripScrub() {
+    const wrap = $('stripWrap');
+    if (!wrap || wrap.dataset.scrubBound) return;
+    wrap.dataset.scrubBound = '1';
+    let dragging = false;
+
+    function hourFromEvent(ev) {
+      const strip = $('todayStrip') || $('tomStrip');
+      if (!strip) return null;
+      const rect = strip.getBoundingClientRect();
+      const clientX = (ev.touches && ev.touches[0] ? ev.touches[0].clientX
+        : ev.changedTouches && ev.changedTouches[0] ? ev.changedTouches[0].clientX
+        : ev.clientX);
+      if (rect.width <= 0) return null;
+      let t = (clientX - rect.left) / rect.width;
+      t = Math.max(0, Math.min(0.999, t));
+      const idx = Math.floor(t * HOURS.length);
+      return HOURS[idx];
+    }
+
+    function onDown(ev) {
+      // Only start scrub on the strips themselves
+      if (!ev.target.closest || !ev.target.closest('.rating-strip')) return;
+      dragging = true;
+      const h = hourFromEvent(ev);
+      if (h != null) selectHour(h, { scrubbing: true });
+      if (ev.cancelable) ev.preventDefault();
+    }
+    function onMove(ev) {
+      if (!dragging) return;
+      const h = hourFromEvent(ev);
+      if (h != null) selectHour(h, { scrubbing: true });
+      if (ev.cancelable) ev.preventDefault();
+    }
+    function onUp() {
+      if (!dragging) return;
+      dragging = false;
+      syncHourButtons();
+      // final non-scrub pass for pulse + button state
+      if (state.selectedHour != null) selectHour(state.selectedHour);
+    }
+
+    wrap.addEventListener('pointerdown', onDown, { passive: false });
+    window.addEventListener('pointermove', onMove, { passive: false });
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    // Touch fallbacks for older WebKit
+    wrap.addEventListener('touchstart', onDown, { passive: false });
+    window.addEventListener('touchmove', onMove, { passive: false });
+    window.addEventListener('touchend', onUp);
   }
 
   function updateNowArrowDim(selectedH) {
@@ -1153,8 +1227,12 @@
     if (state.yard === -1) parts.push('Yard−');
     if (h != null) {
       const p = periodForHour(h);
-      const sunO = (state.sun && state.sun[p]) || 0;
+      let sunO = (state.sun && state.sun[p]) || 0;
       const windO = (state.wind && state.wind[p]) || 0;
+      const meta = (state.data && state.data.meta) || {};
+      const rise = meta.sunriseToday ?? 7;
+      const set = meta.sunsetToday ?? 17;
+      if (!(h + 0.5 > rise && h < set)) sunO = 0; // no sun effect outside daylight
       if (sunO === 1) parts.push('Sun more');
       if (sunO === -1) parts.push('Sun less');
       if (windO === 1) parts.push('Wind more');
@@ -1560,14 +1638,32 @@
 
     // Period-specific physical overrides
     const period = periodForHour(hour != null ? hour : 12);
-    const sunO = state.sun[period] || 0;   // −1 / 0 / +1
-    const windO = state.wind[period] || 0;
+    let sunO = (state.sun && state.sun[period]) || 0;   // −1 / 0 / +1
+    const windO = (state.wind && state.wind[period]) || 0;
+
+    // Sun less/more has no effect outside daylight for that calendar day
+    const meta = (state.data && state.data.meta) || {};
+    let rise = meta.sunriseToday ?? 7;
+    let set = meta.sunsetToday ?? 17;
+    if (e.time && meta.sunriseTom != null) {
+      try {
+        const day0 = (state.data.today && state.data.today[Object.keys(state.data.today)[0]] && state.data.today[Object.keys(state.data.today)[0]].time || '').slice(0, 10);
+        if (day0 && e.time.slice(0, 10) !== day0) {
+          rise = meta.sunriseTom ?? rise;
+          set = meta.sunsetTom ?? set;
+        }
+      } catch (_) {}
+    }
+    const hr = hour != null ? hour : 12;
+    const inDaylight = (hr + 0.5 > rise) && (hr < set);
+    // Also suppress when measured SW is effectively night
+    if (!inDaylight || sw < 15) sunO = 0;
 
     // Sun multipliers from the scenario table
     let S = 1, dT = 0;
     if (sunO === 1)  { S = 1.15; dT = 1; }
     if (sunO === -1) { S = 0.30; dT = -1; }
-    // Wind terrain / exposure factor
+    // Wind terrain / exposure factor (valid day or night)
     let s = 1;
     if (windO === 1)  s = 1.3;
     if (windO === -1) s = 0.5;
@@ -1851,10 +1947,13 @@
     labels.style.borderRadius = '4px';
 
     const selH = state.selectedHour;
+    todayStrip.style.touchAction = 'none';
+    tomStrip.style.touchAction = 'none';
     HOURS.forEach(h => {
       // Today segment – grey if past or outside daylight
       const tSeg = document.createElement('div');
       tSeg.className = 'seg';
+      tSeg.dataset.hour = h;
       const tEntry = state.data.today && state.data.today[h];
       // After 19:00 all Today slots are past; before 4:00 none are
       const tPast = (nowH > 19) ? true : (nowH >= 4 && h < nowH);
@@ -1880,6 +1979,7 @@
       // Tomorrow segment – grey if outside daylight
       const mSeg = document.createElement('div');
       mSeg.className = 'seg';
+      mSeg.dataset.hour = h;
       const mEntry = state.data.tomorrow && state.data.tomorrow[h];
       const mNight = (h + 1 <= riseM || h >= setM);
       if (mNight || !mEntry) {
@@ -1894,6 +1994,7 @@
     });
     // Keep arrow dim state correct after re-render
     if (state.selectedHour != null) updateNowArrowDim(state.selectedHour);
+    bindStripScrub();
   }
 
   const BANTER = [
