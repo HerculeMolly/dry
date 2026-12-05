@@ -201,8 +201,8 @@
   .card {
     background: var(--card); border-radius: 12px; padding: 8px 10px;
     border: 1px solid var(--border);
-    min-height: 112px;
-    height: 112px;
+    min-height: 118px;
+    height: 118px;
     display: grid;
     grid-template-columns: 58px 1fr;
     grid-template-rows: auto 1fr;
@@ -211,11 +211,18 @@
     align-items: start;
     overflow: hidden;
   }
-  .rating-circle {
+  .rating-col {
     grid-column: 1;
     grid-row: 1 / span 2;
     align-self: start;
-    margin-top: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+    position: relative;
+    z-index: 3;
+  }
+  .rating-circle {
     width: 54px; height: 54px; border-radius: 50%; color: #fff;
     font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
@@ -223,6 +230,15 @@
       inset 0 2px 3px rgba(255,255,255,0.35),
       inset 0 -2px 3px rgba(0,0,0,0.18),
       0 1px 3px rgba(0,0,0,0.2);
+  }
+  .dry-time {
+    font-size: 11px;
+    font-weight: 500;
+    color: var(--muted);
+    line-height: 1.1;
+    text-align: center;
+    min-height: 12px;
+    letter-spacing: -0.01em;
   }
   .card-title-block {
     grid-column: 2;
@@ -292,18 +308,19 @@
     display: grid;
     grid-template-columns: 1.25fr 1.05fr 1.1fr 1fr;
     align-items: start;
-    padding: 22px 8px 0 0;
+    padding: 28px 6px 0 4px; /* clear title; keep clear of rating circle */
   }
   .key-overlay span {
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 800;
     color: #0d47a1;
     text-align: center;
     text-shadow: 0 0 6px #fff, 0 0 3px #fff, 0 1px 0 #fff;
-    line-height: 1.15;
-    background: rgba(255,255,255,0.55);
+    line-height: 1.12;
+    background: rgba(255,255,255,0.7);
     border-radius: 4px;
-    padding: 1px 2px;
+    padding: 2px 3px;
+    letter-spacing: -0.01em;
   }
   /* Mini key card inside Guide */
   .guide-key {
@@ -322,6 +339,35 @@
     text-align: center;
     line-height: 1.3;
     margin: 6px 0 0;
+  }
+  .physics-btn {
+    display: block;
+    width: auto;
+    margin: 10px auto 4px;
+    height: 32px !important;
+    padding: 0 14px !important;
+    border-radius: 8px !important;
+    border: 1px solid var(--border) !important;
+    background: #f5f5f5 !important;
+    font-size: 13px !important;
+    font-weight: 700 !important;
+    color: var(--text);
+    cursor: pointer;
+  }
+  .physics-btn.active {
+    background: #e3f2fd !important;
+    border-color: var(--sel) !important;
+    color: var(--sel);
+  }
+  .physics-body {
+    font-size: 12px;
+    line-height: 1.4;
+    color: var(--text);
+    background: #fafafa;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px;
+    margin-top: 6px;
   }
   .metric {
     display: flex;
@@ -370,6 +416,7 @@
     width: 40px;
     height: 36px;
     margin-top: -18px; /* up past bottom of rating circle, under title */
+    margin-left: -8px; /* sit over rain %, not toward humidity */
   }
   .metric.rain-m .icon-wrap svg {
     width: 38px;
@@ -717,7 +764,10 @@
 
   <div class="cards" id="cards">
     <div class="card" id="todayCard">
-      <div class="rating-circle r3" id="todayRating">—</div>
+      <div class="rating-col">
+        <div class="rating-circle r3" id="todayRating">—</div>
+        <div class="dry-time" id="todayDry"></div>
+      </div>
       <div class="card-title-block">
         <div class="card-title" id="todayTitle">Today</div>
         <div class="card-sub" id="todaySub"></div>
@@ -726,7 +776,10 @@
     </div>
 
     <div class="card" id="tomorrowCard">
-      <div class="rating-circle r3" id="tomRating">—</div>
+      <div class="rating-col">
+        <div class="rating-circle r3" id="tomRating">—</div>
+        <div class="dry-time" id="tomDry"></div>
+      </div>
       <div class="card-title-block">
         <div class="card-title" id="tomTitle">Tomorrow</div>
         <div class="card-sub" id="tomSub"></div>
@@ -771,19 +824,19 @@
       <button data-hour="12" class="active">12h</button>
       <button data-hour="24">24h</button>
     </div>
-    <p style="font-size:12px;margin:6px 0 3px">Yard adjustment</p>
+    <p id="yardLabel" style="font-size:12px;margin:6px 0 3px">Yard adjustment</p>
     <div class="unit-row" style="margin-bottom:4px">
       <button id="yardMinus">−1</button>
       <button id="yardZero" class="active">0</button>
       <button id="yardPlus">+1</button>
     </div>
-    <p style="font-size:12px;margin:8px 0 3px">Metric key on load</p>
+    <p id="keyLabel" style="font-size:12px;margin:8px 0 3px">Metric key on load</p>
     <div class="unit-row" style="margin-bottom:4px">
       <button id="showKeyToggle" class="active">Show key</button>
       <button id="hideKeyToggle">Hide key</button>
     </div>
     <p class="storage-note" id="storageNote">Settings are saved on this device for this way of opening the app (Home Screen and Safari keep separate copies on iPhone).</p>
-    <p style="font-size:11px;margin:8px 0 5px;line-height:1.35;color:var(--muted);text-align:center">
+    <p id="gardenNote" style="font-size:11px;margin:8px 0 5px;line-height:1.35;color:var(--muted);text-align:center">
       These are about <i>your garden</i>, <b style="font-weight:700;color:var(--text)">not</b> <i>today’s forecast</i>.
     </p>
     <!-- Sun | period labels | Wind -->
@@ -834,7 +887,10 @@
     <h3>How ratings work</h3>
     <div class="guide-key" id="guideKeyCard">
       <div class="card key-card" style="position:relative">
-        <div class="rating-circle r4">4/5</div>
+        <div class="rating-col">
+          <div class="rating-circle r4">4/5</div>
+          <div class="dry-time">~2–3 h</div>
+        </div>
         <div class="card-title-block">
           <div class="card-title">Today</div>
         </div>
@@ -857,7 +913,7 @@
         <div class="key-overlay">
           <div></div>
           <div class="key-metrics">
-            <span>Temp</span>
+            <span><br>Temp</span>
             <span>Rain<br>chance</span>
             <span>Humidity<br>+ peak</span>
             <span>Gust<br>+ wind</span>
@@ -874,9 +930,17 @@
       <b>Light</b> – shirts, underwear, socks, thin synthetic sportswear<br>
       <b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br>
       <b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items<br><br>
+      Grey time under the rating is an estimated dry-by window if you hang out from that hour, adding drying hour-by-hour (rain can reset progress).<br><br>
       Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br>
       <b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.
     </p>
+    <button type="button" id="btnPhysics" class="physics-btn">Physics</button>
+    <div id="physicsBody" class="physics-body" hidden>
+      Drying is driven mainly by sunshine (radiation), how dry the air is, and wind. WashDry estimates an hourly drying rate from the forecast — including solar radiation — in a simplified form of the same physics used in weather science.<br><br>
+      The grey time under the rating adds those hourly rates forward from the hour you select until the load is dry (or rain resets progress). That is closer to real line time than a single-hour snapshot.<br><br>
+      <b>Sun</b> and <b>Wind</b> settings scale those terms for your garden (shade, walls, exposure). They do not re-judge today’s sky.<br><br>
+      Real yards, fabric, and small-scale weather still vary. Treat scores and times as a good guide, not a guarantee — differences of about 20–30% are normal.
+    </div>
   </div>
 
   <footer>
@@ -924,7 +988,20 @@
       setLocation:'Set location', currentLoc:'Current location',
       months:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
       addHome:'+Home Screen',
-      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster, rating +1)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower, rating −1)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.'
+      fabricLight:'Light', fabricNormal:'Normal', fabricHeavy:'Heavy',
+      yardLabel:'Yard adjustment', keyLabel:'Metric key on load',
+      showKey:'Show key', hideKey:'Hide key',
+      less:'Less', same:'Same', more:'More',
+      morning:'Morning', midday:'Midday', afternoon:'Afternoon',
+      sunLabel:'☀ Sun', windLabel:'💨 Wind',
+      gardenNote:'These are about <i>your garden</i>, <b style="font-weight:700;color:var(--text)">not</b> <i>today’s forecast</i>.',
+      storageNote:'Settings are saved on this device for this way of opening the app (Home Screen and Safari keep separate copies on iPhone).',
+      physics:'Physics',
+      physicsBody:'Drying is driven mainly by sunshine (radiation), how dry the air is, and wind. WashDry estimates an hourly drying rate from the forecast — including solar radiation — in a simplified form of the same physics used in weather science.<br><br>The grey time under the rating adds those hourly rates forward from the hour you select until the load is dry (or rain resets progress). That is closer to real line time than a single-hour snapshot.<br><br><b>Sun</b> and <b>Wind</b> settings scale those terms for your garden (shade, walls, exposure). They do not re-judge today’s sky.<br><br>Real yards, fabric, and small-scale weather still vary. Treat scores and times as a good guide, not a guarantee — differences of about 20–30% are normal.',
+      keyTemp:'<br>Temp', keyRain:'Rain<br>chance', keyHum:'Humidity<br>+ peak', keyWind:'Gust<br>+ wind',
+      fetching:'Fetching weather…', retrying:'Retrying forecast…', backup:'Trying backup weather…',
+      noData:'no data',
+      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br>Grey time under the rating is an estimated dry-by window if you hang out from that hour, adding drying hour-by-hour (rain can reset progress). Shown as a short range or a clock time.<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.'
     },
     fr: {
       today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic',
@@ -937,6 +1014,19 @@
       setLocation:'Choisir un lieu', currentLoc:'Position actuelle',
       months:['jan','fév','mar','avr','mai','juin','juil','aoû','sep','oct','nov','déc'],
       addHome:'+Accueil',
+      fabricLight:'Léger', fabricNormal:'Normal', fabricHeavy:'Épais',
+      yardLabel:'Ajustement jardin', keyLabel:'Légende au chargement',
+      showKey:'Afficher', hideKey:'Masquer',
+      less:'Moins', same:'Pareil', more:'Plus',
+      morning:'Matin', midday:'Midi', afternoon:'Après-midi',
+      sunLabel:'☀ Soleil', windLabel:'💨 Vent',
+      gardenNote:'Ceci concerne <i>votre jardin</i>, <b style="font-weight:700;color:var(--text)">pas</b> <i>la prévision du jour</i>.',
+      storageNote:'Les réglages sont enregistrés sur cet appareil pour ce mode d’ouverture (écran d’accueil et Safari sont séparés sur iPhone).',
+      physics:'Physique',
+      physicsBody:'Le séchage dépend surtout du soleil (rayonnement), de la sécheresse de l’air et du vent. WashDry estime un taux horaire à partir de la prévision — y compris le rayonnement solaire — sous une forme simplifiée de la physique météo.<br><br>Les réglages <b>Soleil</b> et <b>Vent</b> adaptent ces termes à votre jardin. Ils ne jugent pas le ciel du jour.<br><br>Jardin, tissu et microclimat varient encore. Le score 1–5 est un bon guide, pas une garantie (écart typique ~20–30%).',
+      keyTemp:'<br>Temp', keyRain:'Pluie<br>risque', keyHum:'Humidité<br>+ pic', keyWind:'Rafale<br>+ vent',
+      fetching:'Météo…', retrying:'Nouvel essai…', backup:'Source de secours…',
+      noData:'pas de données',
       guideBody:'<b>1/5 Pluie</b> – fort risque de pluie<br><b>2/5 Faible</b> – un peu de pluie ou froid + calme + nuageux<br><b>3/5 Lent</b> – humidité ou conditions douces<br><b>4/5 Bon</b> – vent ou chaleur corrects, peu de pluie<br><b>5/5 Ideal</b> – sec, venteux, assez chaud, faible humidité<br><br>Votre jardin peut changer le temps de séchage de 20-30%. Utilisez ±1 si l’espace est très abrité ou très ouvert.'
     },
     de: {
@@ -950,6 +1040,19 @@
       setLocation:'Ort festlegen', currentLoc:'Aktueller Standort',
       months:['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],
       addHome:'+Home',
+      fabricLight:'Leicht', fabricNormal:'Normal', fabricHeavy:'Schwer',
+      yardLabel:'Hof-Anpassung', keyLabel:'Legende beim Laden',
+      showKey:'Anzeigen', hideKey:'Ausblenden',
+      less:'Weniger', same:'Gleich', more:'Mehr',
+      morning:'Morgen', midday:'Mittag', afternoon:'Nachmittag',
+      sunLabel:'☀ Sonne', windLabel:'💨 Wind',
+      gardenNote:'Das betrifft <i>Ihren Hof</i>, <b style="font-weight:700;color:var(--text)">nicht</b> <i>die heutige Vorhersage</i>.',
+      storageNote:'Einstellungen gelten für diese Öffnungsart (Home-Bildschirm und Safari speichern auf dem iPhone getrennt).',
+      physics:'Physik',
+      physicsBody:'Trocknen hängt vor allem von Sonne (Strahlung), trockener Luft und Wind ab. WashDry schätzt eine stündliche Rate aus der Vorhersage — inklusive Solarstrahlung — in vereinfachter Wetterphysik.<br><br><b>Sonne</b>- und <b>Wind</b>-Einstellungen skalieren diese Begriffe für Ihren Hof. Sie bewerten nicht den heutigen Himmel.<br><br>Hof, Stoff und Mikroklima variieren weiter. Die 1–5-Note ist ein guter Anhalt, keine Garantie (~20–30% Abweichung normal).',
+      keyTemp:'<br>Temp', keyRain:'Regen<br>Chance', keyHum:'Feuchte<br>+ Spitze', keyWind:'Böe<br>+ Wind',
+      fetching:'Wetter…', retrying:'Erneuter Versuch…', backup:'Ersatzquelle…',
+      noData:'keine Daten',
       guideBody:'<b>1/5 Regen</b> – hohes Regenrisiko<br><b>2/5 Schlecht</b> – etwas Regen oder kalt + windstill + bewölkt<br><b>3/5 Langsam</b> – Luftfeuchtigkeit oder milde Lage<br><b>4/5 Gut</b> – genug Wind oder Wärme, wenig Regen<br><b>5/5 Bestens</b> – trocken, windig, warm genug, niedrige Feuchte<br><br>Ihr Hof kann die Trocknungszeit um 20–30% ändern. Nutzen Sie ±1 bei sehr geschütztem oder sehr offenem Platz.'
     },
     es: {
@@ -963,6 +1066,19 @@
       setLocation:'Elegir ubicación', currentLoc:'Ubicación actual',
       months:['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],
       addHome:'+Inicio',
+      fabricLight:'Ligero', fabricNormal:'Normal', fabricHeavy:'Pesado',
+      yardLabel:'Ajuste del patio', keyLabel:'Clave al cargar',
+      showKey:'Mostrar', hideKey:'Ocultar',
+      less:'Menos', same:'Igual', more:'Más',
+      morning:'Mañana', midday:'Mediodía', afternoon:'Tarde',
+      sunLabel:'☀ Sol', windLabel:'💨 Viento',
+      gardenNote:'Esto es sobre <i>su patio</i>, <b style="font-weight:700;color:var(--text)">no</b> <i>el pronóstico de hoy</i>.',
+      storageNote:'Los ajustes se guardan en este dispositivo para esta forma de abrir la app (inicio y Safari van por separado en iPhone).',
+      physics:'Física',
+      physicsBody:'El secado depende sobre todo del sol (radiación), del aire seco y del viento. WashDry estima una tasa horaria del pronóstico — incluida la radiación solar — con física meteorológica simplificada.<br><br>Los ajustes de <b>Sol</b> y <b>Viento</b> adaptan esos términos a su patio. No juzgan el cielo de hoy.<br><br>Patio, tela y microclima siguen variando. La nota 1–5 es una buena guía, no una garantía (~20–30% de diferencia es normal).',
+      keyTemp:'<br>Temp', keyRain:'Lluvia<br>riesgo', keyHum:'Humedad<br>+ pico', keyWind:'Ráfaga<br>+ viento',
+      fetching:'Tiempo…', retrying:'Reintentando…', backup:'Fuente de respaldo…',
+      noData:'sin datos',
       guideBody:'<b>1/5 Lluvia</b> – alto riesgo de lluvia<br><b>2/5 Pobre</b> – algo de lluvia o frío + calma + nubes<br><b>3/5 Lento</b> – humedad o condiciones suaves<br><b>4/5 Bueno</b> – viento o calor decentes, poca lluvia<br><b>5/5 Ideal</b> – seco, con viento, suficiente calor, poca humedad<br><br>Su patio puede cambiar el tiempo de secado un 20-30%. Use ±1 si el espacio es muy resguardado o muy abierto.'
     }
   };
@@ -1106,10 +1222,27 @@
   }
 
   // Expanders
+  function closePhysics() {
+    const body = $('physicsBody');
+    const btn = $('btnPhysics');
+    if (body) body.hidden = true;
+    if (btn) btn.classList.remove('active');
+  }
   function closeAll() {
     ['expLoc','expSet','expInfo'].forEach(id => $(id).classList.remove('open'));
     ['btnLoc','btnSet','btnInfo'].forEach(id => $(id).classList.remove('active'));
     overlay.classList.remove('show');
+    closePhysics(); // Physics always closes with the Guide expander
+  }
+  if ($('btnPhysics')) {
+    $('btnPhysics').onclick = () => {
+      const body = $('physicsBody');
+      const btn = $('btnPhysics');
+      if (!body) return;
+      const open = body.hidden;
+      body.hidden = !open;
+      if (btn) btn.classList.toggle('active', open);
+    };
   }
   function toggleExp(id, btn) {
     const el = $(id);
@@ -1151,6 +1284,7 @@
 
   function applyLangUI() {
     const tr = t();
+    const en = i18n.en;
     const locTitle = document.querySelector('#expLoc h3');
     if (locTitle) locTitle.textContent = tr.setLocTitle;
     const locHint = document.querySelector('#expLoc p');
@@ -1171,6 +1305,44 @@
     if (brand) brand.innerHTML = tr.brand + '<br>' + tr.brandSub;
     const hint = $('addHomeHint');
     if (hint) hint.textContent = tr.addHome;
+    // Fabric
+    if ($('fabLight')) $('fabLight').textContent = tr.fabricLight || en.fabricLight;
+    if ($('fabNormal')) $('fabNormal').textContent = tr.fabricNormal || en.fabricNormal;
+    if ($('fabHeavy')) $('fabHeavy').textContent = tr.fabricHeavy || en.fabricHeavy;
+    // Settings labels
+    if ($('yardLabel')) $('yardLabel').textContent = tr.yardLabel || en.yardLabel;
+    if ($('keyLabel')) $('keyLabel').textContent = tr.keyLabel || en.keyLabel;
+    if ($('showKeyToggle')) $('showKeyToggle').textContent = tr.showKey || en.showKey;
+    if ($('hideKeyToggle')) $('hideKeyToggle').textContent = tr.hideKey || en.hideKey;
+    if ($('storageNote')) $('storageNote').textContent = tr.storageNote || en.storageNote;
+    if ($('gardenNote')) $('gardenNote').innerHTML = tr.gardenNote || en.gardenNote;
+    // Sun / Wind headers and Less/Same/More + period names
+    const grid = $('sunWindGrid');
+    if (grid) {
+      const headers = grid.children;
+      if (headers[0]) headers[0].textContent = tr.sunLabel || en.sunLabel;
+      if (headers[2]) headers[2].textContent = tr.windLabel || en.windLabel;
+      grid.querySelectorAll('.sw-row button').forEach(b => {
+        const v = b.dataset.val;
+        if (v === '-1') b.textContent = tr.less || en.less;
+        else if (v === '0') b.textContent = tr.same || en.same;
+        else if (v === '1') b.textContent = tr.more || en.more;
+      });
+      const periods = ['morning', 'midday', 'afternoon'];
+      grid.querySelectorAll('.sw-period').forEach((el, i) => {
+        const name = el.querySelector('.sw-period-name');
+        if (name && periods[i]) name.textContent = tr[periods[i]] || en[periods[i]];
+      });
+    }
+    // Physics
+    if ($('btnPhysics')) $('btnPhysics').textContent = tr.physics || en.physics;
+    if ($('physicsBody')) $('physicsBody').innerHTML = tr.physicsBody || en.physicsBody;
+    // Guide / loading key labels
+    document.querySelectorAll('.key-overlay .key-metrics').forEach(block => {
+      const spans = block.querySelectorAll('span');
+      const keys = [tr.keyTemp || en.keyTemp, tr.keyRain || en.keyRain, tr.keyHum || en.keyHum, tr.keyWind || en.keyWind];
+      spans.forEach((sp, i) => { if (keys[i]) sp.innerHTML = keys[i]; });
+    });
     if (!state.place) {
       const ln = $('locName');
       if (ln) ln.textContent = tr.setLocation;
@@ -1190,6 +1362,7 @@
       if (tsEl) tsEl.textContent = `${dd} ${mon} ${yy}, ${hh}:${mm}`;
     }
     updateYardUI();
+    updateKeyToggleUI();
   }
   document.querySelectorAll('[data-hour]').forEach(b => b.onclick = () => {
     document.querySelectorAll('[data-hour]').forEach(x => x.classList.remove('active'));
@@ -1458,13 +1631,13 @@
       showError('No valid location set. Tap the pin button and choose a place.');
       return;
     }
-    showLoading('Fetching weather…');
+    showLoading(t().fetching || 'Fetching weather…');
     state.error = null;
     const errors = [];
 
     // 1) Open-Meteo full request
     try {
-      setLoadStatus('Fetching weather…');
+      setLoadStatus(t().fetching || 'Fetching weather…');
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,shortwave_radiation&daily=sunrise,sunset&timezone=auto&forecast_days=2`;
       const res = await fetchWithTimeout(url);
       const json = await res.json().catch(() => ({}));
@@ -1482,7 +1655,7 @@
 
     // 2) Open-Meteo simpler request (no daily) – sometimes succeeds when full fails
     try {
-      setLoadStatus('Retrying forecast…');
+      setLoadStatus(t().retrying || 'Retrying forecast…');
       const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,shortwave_radiation&timezone=auto&forecast_days=2`;
       const res = await fetchWithTimeout(url);
       const json = await res.json().catch(() => ({}));
@@ -1500,7 +1673,7 @@
 
     // 3) MET Norway backup
     try {
-      setLoadStatus('Trying backup weather…');
+      setLoadStatus(t().backup || 'Trying backup weather…');
       const url2 = `https://api.met.no/weatherapi/locationforecast/2.0/compact?lat=${lat.toFixed(4)}&lon=${lon.toFixed(4)}`;
       const res2 = await fetchWithTimeout(url2);
       if (!res2.ok) throw new Error('MET Norway HTTP ' + res2.status);
@@ -1675,10 +1848,10 @@
     const wr = delta / (delta + gamma);
     const wa = gamma / (delta + gamma);
 
-    const t = 0.72;          // terrain (grass)
+    const terrain = 0.72;    // grass / open (avoid name clash with i18n t())
     const cR = 0.6;          // radiation coefficient (start)
     const ka = 1.2;          // aerodynamic; slightly >1 for two-sided laundry
-    const u_loc = uMs * t * s;
+    const u_loc = uMs * terrain * s;
 
     // Radiation term + aerodynamic term (mm/h)
     const E_rad = wr * cR * S * sw * 0.00147;
@@ -1696,6 +1869,10 @@
   }
 
   function calcRating(e, hour) {
+    // Always keep the live rate on the entry for dry-time display
+    const E = dryingRate(e, hour);
+    e.E = E;
+
     // Hard weather-code overrides
     const c = e.code || 0;
     if ((c >= 51 && c <= 67) || (c >= 71 && c <= 77) || (c >= 80 && c <= 86) || (c >= 95 && c <= 99)) return 1;
@@ -1705,14 +1882,8 @@
     if (pp >= 40 || (e.precip != null && e.precip >= 0.1)) return 1;
     if (pp >= 15 && pp <= 39) return 2;
 
-    const E = dryingRate(e, hour);
     // Map continuous E (mm/h) → 1–5
     // Calibrated roughly to the scenario table baseline (~0.37 mm/h at 20 °C, 60 %, 3 m/s, 500 W/m²)
-    //   E ≥ 0.45  → 5 Best
-    //   E ≥ 0.28  → 4 Good
-    //   E ≥ 0.14  → 3 Slow
-    //   E ≥ 0.05  → 2 Poor
-    //   else      → 1 Rain/useless
     if (E >= 0.45) return 5;
     if (E >= 0.28) return 4;
     if (E >= 0.14) return 3;
@@ -1724,6 +1895,90 @@
     if (state.fabric === 'light') return 1;
     if (state.fabric === 'heavy') return -1;
     return 0;
+  }
+  // Notional water load (mm) — tune from real drying logs
+  function fabricWaterLoad() {
+    if (state.fabric === 'light') return 0.55;
+    if (state.fabric === 'heavy') return 2.0;
+    return 1.0; // normal
+  }
+  function hourEntry(day, hour) {
+    return state.data && state.data[day] && state.data[day][hour];
+  }
+  function entryIsWet(e) {
+    if (!e) return true;
+    const pp = e.precipProb != null ? e.precipProb : (e.precip > 0.1 ? 50 : 0);
+    if (e.precip != null && e.precip >= 0.1) return true;
+    if (pp >= 50) return true;
+    const c = e.code || 0;
+    if ((c >= 51 && c <= 67) || (c >= 71 && c <= 77) || (c >= 80 && c <= 86) || (c >= 95 && c <= 99)) return true;
+    return false;
+  }
+  function rateFor(day, hour) {
+    const e = hourEntry(day, hour);
+    if (!e) return 0;
+    if (e.E != null) return e.E;
+    return dryingRate(e, hour);
+  }
+  // Accumulative drying from start hour: sum E forward, reset on re-wetting
+  function formatDryTimeAccum(day, startHour) {
+    if (!state.data || startHour == null) return '—';
+    const W = fabricWaterLoad();
+    let sum = 0;
+    let hoursUsed = 0;
+    let endHour = null;
+    let endDay = null;
+
+    function consider(d, h) {
+      const e = hourEntry(d, h);
+      if (!e) return false;
+      if (entryIsWet(e)) {
+        sum = 0;
+        hoursUsed = 0;
+        endHour = null;
+        endDay = null;
+        return false;
+      }
+      const E = rateFor(d, h);
+      if (!(E > 0)) return false;
+      sum += E;
+      hoursUsed += 1;
+      endHour = h;
+      endDay = d;
+      return sum >= W;
+    }
+
+    for (let h = startHour; h <= 19; h++) {
+      if (consider(day, h)) break;
+    }
+    if (sum < W && day === 'today') {
+      for (let h = 4; h <= 19; h++) {
+        if (consider('tomorrow', h)) break;
+      }
+    }
+
+    if (sum < W || endHour == null) return 'slow';
+
+    if (hoursUsed <= 1) return '~½–1 h';
+    if (hoursUsed === 2) return '~1–2 h';
+    if (hoursUsed === 3) return '~2–3 h';
+    if (hoursUsed === 4) return '~3–4 h';
+    if (hoursUsed <= 6) return '~4–6 h';
+
+    const tr = t();
+    const hr = Math.min(endHour + 1, 19);
+    let label;
+    if (state.hour12) {
+      const h12 = hr % 12 || 12;
+      label = '~' + h12 + (hr < 12 ? 'am' : 'pm');
+    } else {
+      label = '~' + String(hr).padStart(2, '0') + ':00';
+    }
+    if (endDay === 'tomorrow' && day === 'today') {
+      const tom = (tr.tomorrow || 'tom');
+      label += ' ' + tom.slice(0, Math.min(3, tom.length)).toLowerCase();
+    }
+    return label;
   }
   // Net display rating = physics rating + yard + fabric (clamped)
   function applyYard(r, hour) {
@@ -1826,14 +2081,15 @@
       else { tomSub.textContent = ''; tomSub.style.display = 'none'; }
     }
 
-    renderCard('today', h, 'todayRating', 'todayMetrics');
-    renderCard('tomorrow', h, 'tomRating', 'tomMetrics');
+    renderCard('today', h, 'todayRating', 'todayMetrics', 'todayDry');
+    renderCard('tomorrow', h, 'tomRating', 'tomMetrics', 'tomDry');
   }
 
-  function renderCard(day, hour, ratingId, metricsId) {
+  function renderCard(day, hour, ratingId, metricsId, dryId) {
     const e = state.data[day] && state.data[day][hour];
     const rEl = $(ratingId);
     const mEl = $(metricsId);
+    const dEl = dryId ? $(dryId) : null;
     const nowH = new Date().getHours();
     // Only mark Today hours as past when they are actually earlier today (not after midnight)
     const isPastToday = day === 'today' && (nowH > 19 || (nowH >= 4 && hour < nowH));
@@ -1842,10 +2098,11 @@
       rEl.textContent = '—';
       rEl.className = 'rating-circle';
       rEl.style.background = '#ccc';
+      if (dEl) dEl.textContent = '';
       const tr = t();
       mEl.innerHTML = isPastToday
         ? `<div class="metric missing"><span class="val">—</span><span class="lbl">${tr.past}</span></div>`
-        : '<div class="metric missing"><span class="val">X</span><span class="lbl">no data</span></div>';
+        : `<div class="metric missing"><span class="val">X</span><span class="lbl">${tr.noData || 'no data'}</span></div>`;
       return;
     }
     let r = applyYard(e.rating, hour);
@@ -1855,6 +2112,11 @@
     rEl.className = 'rating-circle';
     void rEl.offsetWidth;
     rEl.className = 'rating-circle r' + r;
+    // Accumulative drying time from this hour forward (re-wet resets progress)
+    if (dEl) {
+      if (entryIsWet(e)) dEl.textContent = '—';
+      else dEl.textContent = formatDryTimeAccum(day, hour);
+    }
     // metrics – layout matches mockup: temp | rain% | humidity+peak | gust+wind
     const temp = e.temp;
     const tempNum = temp == null ? '—' : (state.unitTemp === 'F' ? Math.round(temp*9/5+32) : Math.round(temp));
@@ -2007,22 +2269,27 @@
   let banterIdx = 0;
 
   function sampleCardHTML(withKey) {
+    const tr = t();
+    const en = i18n.en;
     // Subdued example metrics matching real card layout
     const key = withKey ? `
       <div class="key-overlay">
         <div></div>
         <div class="key-metrics">
-          <span>Temp</span>
-          <span>Rain<br>chance</span>
-          <span>Humidity<br>+ peak</span>
-          <span>Gust<br>+ wind</span>
+          <span>${tr.keyTemp || en.keyTemp}</span>
+          <span>${tr.keyRain || en.keyRain}</span>
+          <span>${tr.keyHum || en.keyHum}</span>
+          <span>${tr.keyWind || en.keyWind}</span>
         </div>
       </div>` : '';
     return `
       <div class="card key-card" style="position:relative">
-        <div class="rating-circle r4">4/5</div>
+        <div class="rating-col">
+          <div class="rating-circle r4">4/5</div>
+          <div class="dry-time">~2–3 h</div>
+        </div>
         <div class="card-title-block">
-          <div class="card-title">Today</div>
+          <div class="card-title">${tr.today || 'Today'}</div>
           <div class="card-sub" style="display:none"></div>
         </div>
         <div class="metrics">
@@ -2076,7 +2343,10 @@
     if (banterTimer) { clearInterval(banterTimer); banterTimer = null; }
     $('cards').innerHTML = `
       <div class="card" id="todayCard">
-        <div class="rating-circle r3" id="todayRating">—</div>
+        <div class="rating-col">
+          <div class="rating-circle r3" id="todayRating">—</div>
+          <div class="dry-time" id="todayDry"></div>
+        </div>
         <div class="card-title-block">
           <div class="card-title" id="todayTitle">Today</div>
           <div class="card-sub" id="todaySub"></div>
@@ -2084,7 +2354,10 @@
         <div class="metrics" id="todayMetrics"></div>
       </div>
       <div class="card" id="tomorrowCard">
-        <div class="rating-circle r3" id="tomRating">—</div>
+        <div class="rating-col">
+          <div class="rating-circle r3" id="tomRating">—</div>
+          <div class="dry-time" id="tomDry"></div>
+        </div>
         <div class="card-title-block">
           <div class="card-title" id="tomTitle">Tomorrow</div>
           <div class="card-sub" id="tomSub"></div>
