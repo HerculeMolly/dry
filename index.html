@@ -196,7 +196,7 @@
     border: 1px solid var(--border);
     min-height: 100px;
     display: grid;
-    grid-template-columns: 52px 1fr;
+    grid-template-columns: 58px 1fr;
     grid-template-rows: auto 1fr;
     column-gap: 8px;
     row-gap: 0;
@@ -206,9 +206,9 @@
     grid-column: 1;
     grid-row: 1 / span 2;
     align-self: start;
-    margin-top: 2px;
-    width: 48px; height: 48px; border-radius: 50%; color: #fff;
-    font-size: 16px; font-weight: 800; display: flex; align-items: center; justify-content: center;
+    margin-top: 0;
+    width: 54px; height: 54px; border-radius: 50%; color: #fff;
+    font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
     box-shadow:
       inset 0 2px 3px rgba(255,255,255,0.35),
@@ -219,6 +219,11 @@
     grid-column: 2;
     grid-row: 1;
     min-height: 22px;
+    display: flex;
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 6px;
   }
   .card-title { font-size: 17px; font-weight: 700; line-height: 1.2; }
   .card-sub {
@@ -226,6 +231,7 @@
     font-weight: 500;
     color: var(--muted);
     margin-top: 0;
+    line-height: 1.2;
   }
   .metrics {
     grid-column: 2;
@@ -294,20 +300,22 @@
     display: flex;
     align-items: baseline;
     justify-content: center;
-    gap: 2px;
+    gap: 0;
   }
   .metric.rain-m .val.rain {
     color: #1565c0;
     font-size: 34px;
     font-weight: 800;
     line-height: 1;
-    min-width: 1.5ch;
+    min-width: 1.2ch;
+    letter-spacing: -0.02em;
   }
   .metric.rain-m .unit.rain-pct {
     font-size: 15px;
     font-weight: 500;
     color: #333;
     line-height: 1;
+    margin-left: 1px;
   }
   /* Humidity + peak: % in droplet, number outside, waves underline number */
   .metric.humid-m {
@@ -520,22 +528,57 @@
   .expander {
     display: none; position: absolute; left: 8px; right: 8px; top: 110px;
     background: #fff; border: 1px solid var(--border); border-radius: 14px;
-    padding: 14px; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,0.15);
-    max-height: 70vh; overflow-y: auto;
+    padding: 12px; z-index: 20; box-shadow: 0 8px 24px rgba(0,0,0,0.15);
+    max-height: 75vh; overflow-y: auto;
   }
   .expander.open { display: block; }
-  .expander h3 { font-size: 16px; margin-bottom: 10px; }
-  .expander input, .expander select, .expander button {
-    width: 100%; height: 44px; border-radius: 10px; border: 1px solid var(--border);
-    padding: 0 12px; font-size: 16px; margin-bottom: 8px;
+  .expander h3 { font-size: 15px; margin-bottom: 8px; }
+  .expander input, .expander select {
+    width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+    padding: 0 12px; font-size: 15px; margin-bottom: 6px;
+  }
+  .expander > button {
+    width: 100%; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+    padding: 0 12px; font-size: 15px; margin-bottom: 6px;
   }
   .expander button.primary { background: var(--sel); color: #fff; border: none; font-weight: 600; }
-  .unit-row { display: flex; gap: 8px; margin-bottom: 8px; }
+  .unit-row { display: flex; gap: 6px; margin-bottom: 6px; }
   .unit-row button {
-    flex: 1; height: 40px; border-radius: 8px; border: 1px solid var(--border);
-    background: #f5f5f5; font-size: 14px; font-weight: 600;
+    flex: 1; height: 34px; border-radius: 8px; border: 1px solid var(--border);
+    background: #f5f5f5; font-size: 13px; font-weight: 600;
   }
   .unit-row button.active { background: var(--sel); color: #fff; border-color: var(--sel); }
+  /* Sun / Wind override rows */
+  .sw-row {
+    display: flex; gap: 3px;
+  }
+  .sw-row button {
+    flex: 1; height: 28px; border-radius: 6px; border: 1px solid var(--border);
+    background: #f5f5f5; font-size: 11px; font-weight: 600; padding: 0 2px;
+    width: auto; margin: 0;
+  }
+  .sw-row[data-kind="sun"] button.active {
+    background: #f9a825; color: #fff; border-color: #f9a825;
+  }
+  .sw-row[data-kind="wind"] button.active {
+    background: #616161; color: #fff; border-color: #616161;
+  }
+  .sw-period {
+    line-height: 1.15;
+    padding: 0 1px;
+  }
+  .sw-period-name {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text);
+    text-align: center;
+  }
+  .sw-period-hours {
+    font-size: 9px;
+    font-weight: 500;
+    color: var(--muted);
+    margin-top: 1px;
+  }
   .error-box {
     background: #fff3e0; border: 1px solid #ffb74d; border-radius: 12px;
     padding: 12px; margin: 10px; text-align: center;
@@ -649,32 +692,55 @@
       <button data-hour="12" class="active">12h</button>
       <button data-hour="24">24h</button>
     </div>
-    <p style="font-size:13px;margin:8px 0 4px">Yard adjustment (±1)</p>
-    <div class="unit-row">
+    <p style="font-size:12px;margin:6px 0 3px">Yard adjustment</p>
+    <div class="unit-row" style="margin-bottom:4px">
       <button id="yardMinus">−1</button>
       <button id="yardZero" class="active">0</button>
       <button id="yardPlus">+1</button>
     </div>
-    <p style="font-size:13px;margin:10px 0 4px">Time-block overrides (±1)</p>
-    <p style="font-size:11px;color:var(--muted);margin:0 0 6px">Morning 4–10 · Midday 11–14 · Afternoon 15–19</p>
-    <div style="display:flex;flex-direction:column;gap:6px">
-      <div class="unit-row" style="margin-bottom:0">
-        <span style="width:72px;font-size:12px;font-weight:600;align-self:center">Morning</span>
-        <button id="tbMornMinus">−1</button>
-        <button id="tbMornZero" class="active">0</button>
-        <button id="tbMornPlus">+1</button>
+    <p style="font-size:11px;margin:8px 0 5px;line-height:1.35;color:var(--muted)">
+      These are about <i>your garden</i>, <b style="font-weight:700;color:var(--text)">not</b> <i>today’s forecast</i>.
+    </p>
+    <!-- Sun | period labels | Wind -->
+    <div id="sunWindGrid" style="display:grid;grid-template-columns:1fr 56px 1fr;gap:5px 6px;align-items:center">
+      <div style="text-align:center;font-size:11px;font-weight:700;color:#f9a825;border:1.5px solid #fbc02d;border-radius:8px;padding:3px 0;background:#fffde7">☀ Sun</div>
+      <div></div>
+      <div style="text-align:center;font-size:11px;font-weight:700;color:#424242;border:1.5px solid #9e9e9e;border-radius:8px;padding:3px 0;background:#f5f5f5">💨 Wind</div>
+
+      <!-- Morning -->
+      <div class="sw-row" data-period="morning" data-kind="sun">
+        <button data-val="-1">Less</button><button data-val="0" class="active">Same</button><button data-val="1">More</button>
       </div>
-      <div class="unit-row" style="margin-bottom:0">
-        <span style="width:72px;font-size:12px;font-weight:600;align-self:center">Midday</span>
-        <button id="tbMidMinus">−1</button>
-        <button id="tbMidZero" class="active">0</button>
-        <button id="tbMidPlus">+1</button>
+      <div class="sw-period" style="text-align:center">
+        <div class="sw-period-name">Morning</div>
+        <div class="sw-period-hours" style="text-align:left">4–10</div>
       </div>
-      <div class="unit-row" style="margin-bottom:0">
-        <span style="width:72px;font-size:12px;font-weight:600;align-self:center">Afternoon</span>
-        <button id="tbAftMinus">−1</button>
-        <button id="tbAftZero" class="active">0</button>
-        <button id="tbAftPlus">+1</button>
+      <div class="sw-row" data-period="morning" data-kind="wind">
+        <button data-val="-1">Less</button><button data-val="0" class="active">Same</button><button data-val="1">More</button>
+      </div>
+
+      <!-- Midday -->
+      <div class="sw-row" data-period="midday" data-kind="sun">
+        <button data-val="-1">Less</button><button data-val="0" class="active">Same</button><button data-val="1">More</button>
+      </div>
+      <div class="sw-period" style="text-align:center">
+        <div class="sw-period-name">Midday</div>
+        <div class="sw-period-hours" style="text-align:center">11–14</div>
+      </div>
+      <div class="sw-row" data-period="midday" data-kind="wind">
+        <button data-val="-1">Less</button><button data-val="0" class="active">Same</button><button data-val="1">More</button>
+      </div>
+
+      <!-- Afternoon -->
+      <div class="sw-row" data-period="afternoon" data-kind="sun">
+        <button data-val="-1">Less</button><button data-val="0" class="active">Same</button><button data-val="1">More</button>
+      </div>
+      <div class="sw-period" style="text-align:center">
+        <div class="sw-period-name">Afternoon</div>
+        <div class="sw-period-hours" style="text-align:right">15–19</div>
+      </div>
+      <div class="sw-row" data-period="afternoon" data-kind="wind">
+        <button data-val="-1">Less</button><button data-val="0" class="active">Same</button><button data-val="1">More</button>
       </div>
     </div>
   </div>
@@ -687,8 +753,11 @@
       <b>3/5 Slow</b> – humidity or mild conditions slow drying<br>
       <b>4/5 Good</b> – decent wind or warmth, low rain risk<br>
       <b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br>
-      Your backyard layout can change real drying time by 20-30%. Use the yard ±1 control if your space is very sheltered or very open and sunny.<br><br>
-      Time-block overrides (Morning / Midday / Afternoon) let you nudge whole parts of the day ±1 when your site is systematically better or worse at those times (e.g. morning shade, afternoon sun).
+      <b>Light</b> – shirts, underwear, socks, thin synthetic sportswear<br>
+      <b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br>
+      <b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items<br><br>
+      Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br>
+      <b>Sun / Wind by time of day</b> – tell the model if your site gets less or more sun or wind than the open-air forecast (e.g. morning shade, windy afternoon). These change the drying physics, not just the number.
     </p>
   </div>
 
@@ -712,10 +781,10 @@
     hour12: true,
     yard: 0,
     fabric: 'normal', // light | normal | heavy
-    // Time-block overrides: −1 / 0 / +1 applied only to hours in that block
-    tbMorning: 0,   // 04–10
-    tbMidday: 0,    // 11–14
-    tbAfternoon: 0, // 15–19
+    // Local condition overrides by period: −1 less / 0 same / +1 more
+    // These scale the physics (S, ΔT, s), not the final rating number
+    sun:  { morning: 0, midday: 0, afternoon: 0 },
+    wind: { morning: 0, midday: 0, afternoon: 0 },
     selectedHour: null,
     data: null,
     source: 'open-meteo',
@@ -736,7 +805,7 @@
       setLocation:'Set location', currentLoc:'Current location',
       months:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
       addHome:'+Home Screen',
-      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br><b>Light / Normal / Heavy</b> – fabric thickness. Light dries faster (rating +1), Heavy slower (rating −1).<br><br>Your backyard layout can change real drying time by 20-30%. Use the yard ±1 control if your space is very sheltered or very open and sunny.<br><br>Time-block overrides (Morning 4–10 / Midday 11–14 / Afternoon 15–19) let you nudge whole parts of the day ±1 when your site is systematically better or worse at those times.'
+      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster, rating +1)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower, rating −1)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – tell the model if your site gets less or more sun or wind than the open-air forecast (e.g. morning shade, windy afternoon). These change the drying physics, not just the number.'
     },
     fr: {
       today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic',
@@ -822,6 +891,7 @@
       b.classList.toggle('selected', +b.dataset.hour === h);
     });
     updateNowArrowDim(h);
+    updateOverrideBadge();
     renderMetrics();
     renderBars(); // refresh selected highlight on strips
     // short pulse on the time pill when hour changes
@@ -947,50 +1017,79 @@
     if (state.yard === -1) $('yardMinus').classList.add('active');
     else if (state.yard === 1) $('yardPlus').classList.add('active');
     else $('yardZero').classList.add('active');
+    updateOverrideBadge();
+  }
+  // Show when yard or local sun/wind conditions differ from default for the selected hour
+  function updateOverrideBadge() {
     const badge = $('yardBadge');
+    if (!badge) return;
     const tr = t();
-    if (state.yard === 0) {
+    const h = state.selectedHour;
+    let parts = [];
+    if (state.yard !== 0) {
+      parts.push(state.yard > 0 ? (tr.overrideP || 'Yard +1') : (tr.overrideM || 'Yard −1'));
+    }
+    if (h != null) {
+      const p = periodForHour(h);
+      const sunO = state.sun[p] || 0;
+      const windO = state.wind[p] || 0;
+      if (sunO === 1) parts.push('Sun+');
+      if (sunO === -1) parts.push('Sun−');
+      if (windO === 1) parts.push('Wind+');
+      if (windO === -1) parts.push('Wind−');
+    }
+    if (parts.length === 0) {
       badge.style.display = 'none';
       badge.textContent = '';
     } else {
       badge.style.display = 'inline';
-      badge.textContent = state.yard > 0 ? tr.overrideP : tr.overrideM;
+      badge.textContent = parts.join(' · ');
     }
   }
 
-  // Time-block overrides (−1 / 0 / +1)
-  function setTimeBlock(block, val) {
-    if (block === 'morning') state.tbMorning = val;
-    else if (block === 'midday') state.tbMidday = val;
-    else if (block === 'afternoon') state.tbAfternoon = val;
-    updateTimeBlockUI();
+  // Sun / Wind local-condition overrides (Less / Same / More → −1 / 0 / +1)
+  function periodForHour(hour) {
+    if (hour >= 4 && hour <= 10) return 'morning';
+    if (hour >= 11 && hour <= 14) return 'midday';
+    if (hour >= 15 && hour <= 19) return 'afternoon';
+    return 'midday';
+  }
+  function setSunWind(period, kind, val) {
+    if (kind === 'sun') state.sun[period] = val;
+    else state.wind[period] = val;
+    updateSunWindUI();
+    // Re-rate all hours because multipliers changed
+    if (state.data) {
+      ['today','tomorrow'].forEach(day => {
+        const block = state.data[day];
+        if (!block) return;
+        Object.keys(block).forEach(h => {
+          const e = block[h];
+          if (e) e.rating = calcRating(e, +h);
+        });
+      });
+    }
+    updateOverrideBadge();
     renderMetrics();
     renderBars();
     saveSettings();
   }
-  function updateTimeBlockUI() {
-    const map = {
-      morning:   { val: state.tbMorning,   minus: 'tbMornMinus', zero: 'tbMornZero', plus: 'tbMornPlus' },
-      midday:    { val: state.tbMidday,    minus: 'tbMidMinus',  zero: 'tbMidZero',  plus: 'tbMidPlus'  },
-      afternoon: { val: state.tbAfternoon, minus: 'tbAftMinus',  zero: 'tbAftZero',  plus: 'tbAftPlus'  }
-    };
-    Object.keys(map).forEach(k => {
-      const m = map[k];
-      [m.minus, m.zero, m.plus].forEach(id => { const el = $(id); if (el) el.classList.remove('active'); });
-      if (m.val === -1) { const el = $(m.minus); if (el) el.classList.add('active'); }
-      else if (m.val === 1) { const el = $(m.plus); if (el) el.classList.add('active'); }
-      else { const el = $(m.zero); if (el) el.classList.add('active'); }
+  function updateSunWindUI() {
+    document.querySelectorAll('.sw-row').forEach(row => {
+      const period = row.dataset.period;
+      const kind = row.dataset.kind;
+      const val = state[kind][period];
+      row.querySelectorAll('button').forEach(b => {
+        b.classList.toggle('active', +b.dataset.val === val);
+      });
     });
   }
-  $('tbMornMinus').onclick = () => setTimeBlock('morning', -1);
-  $('tbMornZero').onclick  = () => setTimeBlock('morning', 0);
-  $('tbMornPlus').onclick  = () => setTimeBlock('morning', 1);
-  $('tbMidMinus').onclick  = () => setTimeBlock('midday', -1);
-  $('tbMidZero').onclick   = () => setTimeBlock('midday', 0);
-  $('tbMidPlus').onclick   = () => setTimeBlock('midday', 1);
-  $('tbAftMinus').onclick  = () => setTimeBlock('afternoon', -1);
-  $('tbAftZero').onclick   = () => setTimeBlock('afternoon', 0);
-  $('tbAftPlus').onclick   = () => setTimeBlock('afternoon', 1);
+  document.querySelectorAll('.sw-row button').forEach(btn => {
+    btn.onclick = () => {
+      const row = btn.closest('.sw-row');
+      setSunWind(row.dataset.period, row.dataset.kind, +btn.dataset.val);
+    };
+  });
 
   // Location
   $('setLocBtn').onclick = () => searchLocation($('locInput').value.trim());
@@ -1155,7 +1254,7 @@
 
     // 1) Open-Meteo full request
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m&daily=sunrise,sunset&timezone=auto&forecast_days=2`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,shortwave_radiation&daily=sunrise,sunset&timezone=auto&forecast_days=2`;
       const res = await fetchWithTimeout(url);
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.error) throw new Error('Open-Meteo: ' + (json.reason || ('HTTP ' + res.status)));
@@ -1172,7 +1271,7 @@
 
     // 2) Open-Meteo simpler request (no daily) – sometimes succeeds when full fails
     try {
-      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m&timezone=auto&forecast_days=2`;
+      const url = `https://api.open-meteo.com/v1/forecast?latitude=${lat}&longitude=${lon}&hourly=temperature_2m,relative_humidity_2m,precipitation_probability,precipitation,weather_code,cloud_cover,wind_speed_10m,wind_gusts_10m,shortwave_radiation&timezone=auto&forecast_days=2`;
       const res = await fetchWithTimeout(url);
       const json = await res.json().catch(() => ({}));
       if (!res.ok || json.error) throw new Error('Open-Meteo basic: ' + (json.reason || ('HTTP ' + res.status)));
@@ -1246,11 +1345,12 @@
         precip: h.precipitation ? h.precipitation[i] : null,
         code: h.weather_code ? h.weather_code[i] : 0,
         cloud: h.cloud_cover ? h.cloud_cover[i] : null,
-        wind: wind10 != null ? wind10 * 0.75 : null,
+        wind: wind10 != null ? wind10 * 0.75 : null,   // ~2 m height, km/h
         gust: gust10 != null ? gust10 * 0.75 : null,
+        sw: h.shortwave_radiation ? h.shortwave_radiation[i] : null, // W/m²
         time: t
       };
-      entry.rating = calcRating(entry);
+      entry.rating = calcRating(entry, hour);
       out[day][hour] = entry;
     });
     state.data = out;
@@ -1291,9 +1391,10 @@
         cloud: d.cloud_area_fraction,
         wind: d.wind_speed != null ? d.wind_speed * 3.6 * 0.75 : null,
         gust: d.wind_speed_of_gust != null ? d.wind_speed_of_gust * 3.6 * 0.75 : null,
+        sw: null,
         time: t
       };
-      entry.rating = calcRating(entry);
+      entry.rating = calcRating(entry, hour);
       out[day][hour] = entry;
     });
     state.data = out;
@@ -1307,34 +1408,85 @@
     return 0;
   }
 
-  function calcRating(e) {
-    // Forced by weather code
+  /* ── Continuous drying-potential (simplified Penman) ─────────────────
+   Returns evaporation rate E in mm/h, then maps to 1–5.
+   Sun / Wind overrides scale the physics inputs for the hour's period.
+   Yard and fabric still adjust the final rating by ±1. */
+  function esat(T) {
+    // saturation vapour pressure (kPa)
+    return 0.6108 * Math.exp(17.27 * T / (T + 237.3));
+  }
+  function dryingRate(e, hour) {
+    const temp = e.temp != null ? e.temp : 10;
+    const rh = e.rh != null ? e.rh : 80;
+    const windKmh = e.wind != null ? e.wind : 0; // already ~2 m, km/h
+    const uMs = windKmh / 3.6;                   // m/s
+    let sw = e.sw != null ? e.sw : 0;             // W/m²
+
+    // Period-specific physical overrides
+    const period = periodForHour(hour != null ? hour : 12);
+    const sunO = state.sun[period] || 0;   // −1 / 0 / +1
+    const windO = state.wind[period] || 0;
+
+    // Sun multipliers from the scenario table
+    let S = 1, dT = 0;
+    if (sunO === 1)  { S = 1.15; dT = 1; }
+    if (sunO === -1) { S = 0.30; dT = -1; }
+    // Wind terrain / exposure factor
+    let s = 1;
+    if (windO === 1)  s = 1.3;
+    if (windO === -1) s = 0.5;
+
+    const T_loc = temp + dT;
+    const VPD = Math.max(0, esat(T_loc) - (rh / 100) * esat(temp)); // kPa
+    const delta = 4098 * esat(T_loc) / Math.pow(T_loc + 237.3, 2);
+    const gamma = 0.067; // kPa/°C sea level
+    const wr = delta / (delta + gamma);
+    const wa = gamma / (delta + gamma);
+
+    const t = 0.72;          // terrain (grass)
+    const cR = 0.6;          // radiation coefficient (start)
+    const ka = 1.2;          // aerodynamic; slightly >1 for two-sided laundry
+    const u_loc = uMs * t * s;
+
+    // Radiation term + aerodynamic term (mm/h)
+    const E_rad = wr * cR * S * sw * 0.00147;
+    const E_aero = wa * ka * 0.0108 * (1 + 0.54 * u_loc) * VPD;
+    let E = E_rad + E_aero;
+
+    // Rain / wet: zero effective drying
+    const pp = e.precipProb != null ? e.precipProb : (e.precip > 0.1 ? 50 : 0);
+    if ((e.precip != null && e.precip >= 0.1) || pp >= 50) {
+      E = 0;
+    } else if (pp > 0) {
+      E = E * (1 - pp / 100);
+    }
+    return E;
+  }
+
+  function calcRating(e, hour) {
+    // Hard weather-code overrides
     const c = e.code || 0;
     if ((c >= 51 && c <= 67) || (c >= 71 && c <= 77) || (c >= 80 && c <= 86) || (c >= 95 && c <= 99)) return 1;
     if (c >= 40 && c <= 49) return 2;
 
     const pp = e.precipProb != null ? e.precipProb : (e.precip > 0.1 ? 50 : 0);
-    const wind = e.wind != null ? e.wind : 0; // km/h at ~2m
-    const cloud = e.cloud != null ? e.cloud : 50;
-    const temp = e.temp != null ? e.temp : 10;
-    const rh = e.rh != null ? e.rh : 80;
-
-    // 1 Rain – significant rain risk
-    if (pp >= 40) return 1;
-
-    // 2 Poor – some rain risk, or cold+calm+cloudy, or very humid
+    if (pp >= 40 || (e.precip != null && e.precip >= 0.1)) return 1;
     if (pp >= 15 && pp <= 39) return 2;
-    if (temp < 12 && wind < 5 && cloud > 70) return 2;
-    if (rh >= 90) return 2; // very humid air dries poorly
 
-    // 5 Best – all conditions favourable
-    if (pp < 15 && wind > 12 && cloud <= 60 && temp >= 12 && rh < 85) return 5;
-
-    // 4 Good – low rain risk AND enough wind/warmth AND humidity not high
-    if (pp < 15 && rh < 85 && temp >= 10 && (wind > 5 || (temp >= 12 && cloud <= 70))) return 4;
-
-    // 3 Slow – everything else that isn't clearly poor
-    return 3;
+    const E = dryingRate(e, hour);
+    // Map continuous E (mm/h) → 1–5
+    // Calibrated roughly to the scenario table baseline (~0.37 mm/h at 20 °C, 60 %, 3 m/s, 500 W/m²)
+    //   E ≥ 0.45  → 5 Best
+    //   E ≥ 0.28  → 4 Good
+    //   E ≥ 0.14  → 3 Slow
+    //   E ≥ 0.05  → 2 Poor
+    //   else      → 1 Rain/useless
+    if (E >= 0.45) return 5;
+    if (E >= 0.28) return 4;
+    if (E >= 0.14) return 3;
+    if (E >= 0.05) return 2;
+    return 1;
   }
 
   function fabricDelta() {
@@ -1342,16 +1494,19 @@
     if (state.fabric === 'heavy') return -1;
     return 0;
   }
-  function timeBlockDelta(hour) {
-    if (hour >= 4 && hour <= 10) return state.tbMorning;
-    if (hour >= 11 && hour <= 14) return state.tbMidday;
-    if (hour >= 15 && hour <= 19) return state.tbAfternoon;
-    return 0;
-  }
+  // Net display rating = physics rating + yard + fabric (clamped)
   function applyYard(r, hour) {
     if (r == null) return null;
-    const tb = (hour != null) ? timeBlockDelta(hour) : 0;
-    return Math.max(1, Math.min(5, r + state.yard + fabricDelta() + tb));
+    return Math.max(1, Math.min(5, r + state.yard + fabricDelta()));
+  }
+  // Badge shows whether any local condition is non-default for the selected hour
+  function netOverrideForHour(hour) {
+    if (hour == null) return state.yard;
+    const p = periodForHour(hour);
+    const sunO = state.sun[p] || 0;
+    const windO = state.wind[p] || 0;
+    // Any non-zero local condition or yard counts as an override present
+    return state.yard + (sunO !== 0 || windO !== 0 ? (sunO || windO || 1) : 0);
   }
   function updateFabricUI() {
     ['fabLight','fabNormal','fabHeavy'].forEach(id => {
@@ -1430,14 +1585,14 @@
     const todaySub = $('todaySub');
     const tomSub = $('tomSub');
     if (todaySub) {
-      if (h + 1 <= riseT) todaySub.textContent = tr.beforeLight;
-      else if (h >= setT) todaySub.textContent = tr.afterDark;
-      else todaySub.textContent = '';
+      if (h + 1 <= riseT) { todaySub.textContent = tr.beforeLight; todaySub.style.display = ''; }
+      else if (h >= setT) { todaySub.textContent = tr.afterDark; todaySub.style.display = ''; }
+      else { todaySub.textContent = ''; todaySub.style.display = 'none'; }
     }
     if (tomSub) {
-      if (h + 1 <= riseM) tomSub.textContent = tr.beforeLight;
-      else if (h >= setM) tomSub.textContent = tr.afterDark;
-      else tomSub.textContent = '';
+      if (h + 1 <= riseM) { tomSub.textContent = tr.beforeLight; tomSub.style.display = ''; }
+      else if (h >= setM) { tomSub.textContent = tr.afterDark; tomSub.style.display = ''; }
+      else { tomSub.textContent = ''; tomSub.style.display = 'none'; }
     }
 
     renderCard('today', h, 'todayRating', 'todayMetrics');
@@ -1637,7 +1792,7 @@
         lat: state.lat, lon: state.lon, place: state.place,
         unitTemp: state.unitTemp, unitSpeed: state.unitSpeed, lang: state.lang,
         hour12: state.hour12, yard: state.yard, fabric: state.fabric,
-        tbMorning: state.tbMorning, tbMidday: state.tbMidday, tbAfternoon: state.tbAfternoon
+        sun: state.sun, wind: state.wind
       }));
     } catch(e){}
   }
@@ -1651,9 +1806,8 @@
       if (s.hour12 != null) state.hour12 = s.hour12;
       if (s.yard != null) state.yard = s.yard;
       if (s.fabric) state.fabric = s.fabric;
-      if (s.tbMorning != null) state.tbMorning = s.tbMorning;
-      if (s.tbMidday != null) state.tbMidday = s.tbMidday;
-      if (s.tbAfternoon != null) state.tbAfternoon = s.tbAfternoon;
+      if (s.sun) state.sun = Object.assign({ morning:0, midday:0, afternoon:0 }, s.sun);
+      if (s.wind) state.wind = Object.assign({ morning:0, midday:0, afternoon:0 }, s.wind);
       // sync UI buttons
       document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('active', b.dataset.unit === state.unitTemp));
       document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', b.dataset.speed === state.unitSpeed));
@@ -1661,7 +1815,7 @@
       document.querySelectorAll('[data-hour]').forEach(b => b.classList.toggle('active', (b.dataset.hour === '12') === state.hour12));
       updateYardUI();
       updateFabricUI();
-      updateTimeBlockUI();
+      updateSunWindUI();
     } catch(e){}
   }
   function showError(msg) {
@@ -1684,7 +1838,7 @@
     loadSettings();
     buildHours();
     updateYardUI();
-    updateTimeBlockUI();
+    updateSunWindUI();
     applyLangUI();
     if (state.lat != null && state.lon != null && Number.isFinite(Number(state.lat))) {
       fetchWeather();
