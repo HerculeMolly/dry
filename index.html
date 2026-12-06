@@ -226,11 +226,28 @@
     width: 54px; height: 54px; border-radius: 50%; color: #fff;
     font-size: 17px; font-weight: 800; display: flex; align-items: center; justify-content: center;
     flex-shrink: 0;
+    position: relative;
     box-shadow:
       inset 0 2px 3px rgba(255,255,255,0.35),
       inset 0 -2px 3px rgba(0,0,0,0.18),
       0 1px 3px rgba(0,0,0,0.2);
   }
+  /* Near-boundary cue for super-users: close to rating above/below */
+  .rating-circle.edge-up::before,
+  .rating-circle.edge-down::after {
+    content: '';
+    position: absolute;
+    left: 50%;
+    width: 5px;
+    height: 5px;
+    margin-left: -2.5px;
+    border-radius: 50%;
+    background: rgba(255,255,255,0.95);
+    box-shadow: 0 0 0 1px rgba(0,0,0,0.25);
+    pointer-events: none;
+  }
+  .rating-circle.edge-up::before { top: 3px; }
+  .rating-circle.edge-down::after { bottom: 3px; }
   .dry-time {
     font-size: 11px;
     font-weight: 500;
@@ -889,7 +906,7 @@
       <div class="card key-card" style="position:relative">
         <div class="rating-col">
           <div class="rating-circle r4">4/5</div>
-          <div class="dry-time">~2–3 h</div>
+          <div class="dry-time">2–3 h</div>
         </div>
         <div class="card-title-block">
           <div class="card-title">Today</div>
@@ -930,7 +947,9 @@
       <b>Light</b> – shirts, underwear, socks, thin synthetic sportswear<br>
       <b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br>
       <b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items<br><br>
+      In cool, damp, light wind, <b>sunshine does most of the drying</b> — more than small differences in humidity or wind. Hours that look alike on the card can still rank differently if one is duller. That is normal drying physics, not a glitch.<br><br>
       Grey time under the rating is an estimated dry-by window if you hang out from that hour, adding drying hour-by-hour (rain can reset progress).<br><br>
+      A tiny white dot at the top or bottom of the score means that hour is close to the rating above or below. Gust appears only when strong (about 20 mph+).<br><br>
       Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br>
       <b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.
     </p>
@@ -1001,7 +1020,7 @@
       keyTemp:'<br>Temp', keyRain:'Rain<br>chance', keyHum:'Humidity<br>+ peak', keyWind:'Gust<br>+ wind',
       fetching:'Fetching weather…', retrying:'Retrying forecast…', backup:'Trying backup weather…',
       noData:'no data',
-      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br>Grey time under the rating is an estimated dry-by window if you hang out from that hour, adding drying hour-by-hour (rain can reset progress). Shown as a short range or a clock time.<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.'
+      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br>In cool, damp, light wind, <b>sunshine does most of the drying</b> — more than small differences in humidity or wind. Hours that look alike on the card can still rank differently if one is duller. That is normal drying physics, not a glitch.<br><br>Grey time under the rating is an estimated dry-by window if you hang out from that hour, adding drying hour-by-hour (rain can reset progress). Shown as a short range or a clock time.<br><br>A tiny white dot at the top or bottom of the score means that hour is close to the rating above or below.<br><br>Gust appears only when strong (about 20 mph / 32 km/h+).<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.'
     },
     fr: {
       today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic',
@@ -1884,11 +1903,31 @@
 
     // Map continuous E (mm/h) → 1–5
     // Calibrated roughly to the scenario table baseline (~0.37 mm/h at 20 °C, 60 %, 3 m/s, 500 W/m²)
-    if (E >= 0.45) return 5;
-    if (E >= 0.28) return 4;
-    if (E >= 0.14) return 3;
-    if (E >= 0.05) return 2;
+    if (E >= RATING_E[5]) return 5;
+    if (E >= RATING_E[4]) return 4;
+    if (E >= RATING_E[3]) return 3;
+    if (E >= RATING_E[2]) return 2;
     return 1;
+  }
+  // E thresholds for ratings 2–5 (rating 1 is below 2)
+  const RATING_E = { 2: 0.05, 3: 0.14, 4: 0.28, 5: 0.45 };
+  // Near top/bottom of a rating band → edge-up / edge-down on the card circle only
+  function ratingEdge(E, displayRating) {
+    if (E == null || !(E >= 0) || displayRating == null) return '';
+    // Use base physics rating band (before yard/fabric) for edge, but show on displayed circle
+    let base = 1;
+    if (E >= RATING_E[5]) base = 5;
+    else if (E >= RATING_E[4]) base = 4;
+    else if (E >= RATING_E[3]) base = 3;
+    else if (E >= RATING_E[2]) base = 2;
+    const lo = base === 1 ? 0 : RATING_E[base];
+    const hi = base === 5 ? RATING_E[5] * 1.35 : (base === 1 ? RATING_E[2] : RATING_E[base + 1]);
+    const span = Math.max(hi - lo, 1e-6);
+    const pos = (E - lo) / span; // 0 = bottom of band, 1 = top
+    if (base < 5 && pos >= 0.82) return 'edge-up';
+    if (base > 1 && pos <= 0.18) return 'edge-down';
+    if (base === 1 && E > 0 && pos >= 0.82) return 'edge-up';
+    return '';
   }
 
   function fabricDelta() {
@@ -1959,20 +1998,20 @@
 
     if (sum < W || endHour == null) return 'slow';
 
-    if (hoursUsed <= 1) return '~½–1 h';
-    if (hoursUsed === 2) return '~1–2 h';
-    if (hoursUsed === 3) return '~2–3 h';
-    if (hoursUsed === 4) return '~3–4 h';
-    if (hoursUsed <= 6) return '~4–6 h';
+    if (hoursUsed <= 1) return '½–1 h';
+    if (hoursUsed === 2) return '1–2 h';
+    if (hoursUsed === 3) return '2–3 h';
+    if (hoursUsed === 4) return '3–4 h';
+    if (hoursUsed <= 6) return '4–6 h';
 
     const tr = t();
     const hr = Math.min(endHour + 1, 19);
     let label;
     if (state.hour12) {
       const h12 = hr % 12 || 12;
-      label = '~' + h12 + (hr < 12 ? 'am' : 'pm');
+      label = h12 + (hr < 12 ? 'am' : 'pm');
     } else {
-      label = '~' + String(hr).padStart(2, '0') + ':00';
+      label = String(hr).padStart(2, '0') + ':00';
     }
     if (endDay === 'tomorrow' && day === 'today') {
       const tom = (tr.tomorrow || 'tom');
@@ -2109,9 +2148,11 @@
     rEl.textContent = r + '/5';
     // Clear inline grey from a previous "past" state so class colours apply
     rEl.style.background = '';
+    const Eedge = (e.E != null) ? e.E : dryingRate(e, hour);
+    const edge = ratingEdge(Eedge, r);
     rEl.className = 'rating-circle';
     void rEl.offsetWidth;
-    rEl.className = 'rating-circle r' + r;
+    rEl.className = 'rating-circle r' + r + (edge ? ' ' + edge : '');
     // Accumulative drying time from this hour forward (re-wet resets progress)
     if (dEl) {
       if (entryIsWet(e)) dEl.textContent = '—';
@@ -2131,7 +2172,9 @@
       gust = gust != null ? gust * 0.621371 : null;
     }
     const windNum = wind == null ? '—' : Math.round(wind);
-    const gustNum = gust == null ? '—' : Math.round(gust);
+    // Gust only when strong enough to matter for pegs / flying laundry (~20 mph)
+    const gustMin = state.unitSpeed === 'mph' ? 20 : 32;
+    const gustNum = (gust == null || gust < gustMin) ? '' : Math.round(gust);
     const speedUnit = state.unitSpeed === 'mph' ? 'mph' : 'km/h';
     const tr = t();
 
@@ -2286,7 +2329,7 @@
       <div class="card key-card" style="position:relative">
         <div class="rating-col">
           <div class="rating-circle r4">4/5</div>
-          <div class="dry-time">~2–3 h</div>
+          <div class="dry-time">2–3 h</div>
         </div>
         <div class="card-title-block">
           <div class="card-title">${tr.today || 'Today'}</div>
