@@ -8,8 +8,13 @@
 <meta name="apple-mobile-web-app-title" content="WashDry">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ffffff">
+<link rel="apple-touch-icon" sizes="180x180" href="cat-hanging.png">
 <link rel="apple-touch-icon" href="cat-hanging.png">
-<link rel="icon" type="image/png" href="cat-hanging.png">
+<link rel="icon" type="image/png" sizes="32x32" href="cat-hanging.png">
+<link rel="icon" type="image/png" sizes="192x192" href="cat-hanging.png">
+<link rel="shortcut icon" type="image/png" href="cat-hanging.png">
+<meta property="og:image" content="cat-hanging.png">
+<meta name="application-name" content="WashDry">
 <title>WashDry</title>
 <style>
   :root {
@@ -134,14 +139,25 @@
   }
   .meta-left {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 1px;
+    gap: 1px 4px;
     min-width: 0;
     margin-left: -2px;
   }
   .meta-left #timestamp {
     font-size: 11px;
     white-space: nowrap;
+  }
+  .meta-left .source-note {
+    font-size: 10px;
+    color: var(--muted);
+    line-height: 1.2;
+    white-space: nowrap;
+    margin-left: 4px;
+  }
+  .meta-left .source-note.warn {
+    color: #b26a00;
   }
   .meta-left #btnRefresh {
     font-size: 13px;
@@ -302,11 +318,31 @@
     min-height: 20px;
   }
   .load-banter {
-    text-align: center;
-    font-size: 12px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: center;
+    gap: 10px;
+    min-height: 52px;
+    padding: 0 4px;
+  }
+  .load-banter .banter-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    max-width: 46%;
+  }
+  .load-banter .banter-side img {
+    width: 36px;
+    height: 36px;
+    object-fit: contain;
+  }
+  .load-banter .banter-side span {
+    font-size: 11px;
+    line-height: 1.25;
     color: #1565c0;
     font-style: italic;
-    min-height: 18px;
+    text-align: center;
   }
   .key-card {
     position: relative;
@@ -760,7 +796,7 @@
   <div class="loc-bar">
     <button class="loc-btn" id="btnLoc" title="Location">📍</button>
     <button class="set-btn" id="btnSet" title="Settings">⚙️</button>
-    <button class="info-btn" id="btnInfo" titletitle="Info">ℹ️</button>
+    <button class="info-btn" id="btnInfo" title="Info">ℹ️</button>
   </div>
 
   <div class="hours" id="hourRow"></div>
@@ -770,6 +806,7 @@
     <div class="meta-row">
       <div class="meta-left">
         <span id="timestamp">—</span>
+        <span class="source-note" id="sourceNote" hidden></span>
         <button id="btnRefresh" title="Refresh" style="border:none;background:none;cursor:pointer;line-height:1">🔄</button>
       </div>
       <span class="time-sel" id="selectedRange">—</span>
@@ -1027,8 +1064,9 @@
       physicsBody:'Drying is driven mainly by sunshine (radiation), how dry the air is, and wind. WashDry estimates an hourly drying rate from the forecast — including solar radiation — in a simplified form of the same physics used in weather science.<br><br>The grey time under the rating adds those hourly rates forward from the hour you select until the load is dry (or rain resets progress). That is closer to real line time than a single-hour snapshot.<br><br><b>Sun</b> and <b>Wind</b> settings scale those terms for your garden (shade, walls, exposure). They do not re-judge today’s sky.<br><br>Real yards, fabric, and small-scale weather still vary. Treat scores and times as a good guide, not a guarantee — differences of about 20–30% are normal.',
       keyTemp:'<br>Temp', keyRain:'Rain<br>chance', keyHum:'Humidity<br>+ peak', keyWind:'Gust<br>+ wind',
       fetching:'Fetching weather…', retrying:'Retrying forecast…', backup:'Trying backup weather…',
+      backupNote:'Backup forecast — sun detail limited',
       noData:'no data',
-      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br>In cool, damp, light wind, <b>sunshine does most of the drying</b> — more than small differences in humidity or wind. Hours that look alike on the card can still rank differently if one is duller. That is normal drying physics, not a glitch.<br><br>Grey time under the rating is an estimated dry-by window if you hang out from that hour, adding drying hour-by-hour (rain can reset progress). Shown as a short range or a clock time.<br><br>A tiny white dot at the top or bottom of the score means that hour is close to the rating above or below.<br><br>Gust appears only when strong (about 20 mph / 32 km/h+).<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.'
+      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br>In cool, damp, light wind, <b>sunshine does most of the drying</b> — more than small differences in humidity or wind. Hours that look alike on the card can still rank differently if one is duller. That is normal drying physics, not a glitch.<br><br>Grey time under the rating is an estimated dry-by window if you hang out from that hour, adding drying hour-by-hour (rain can reset progress). Shown as a short range or a clock time.<br><br>A tiny white dot at the top or bottom of the score means that hour is close to the rating above or below.<br><br>Gust appears only when strong (about 20 mph / 32 km/h+).<br><br>If the main forecast is unavailable, a backup source is used and a note appears under the time — sunshine detail may be limited then.<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.'
     },
     fr: {
       today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic',
@@ -1053,6 +1091,7 @@
       physicsBody:'Le séchage dépend surtout du soleil (rayonnement), de la sécheresse de l’air et du vent. WashDry estime un taux horaire à partir de la prévision — y compris le rayonnement solaire — sous une forme simplifiée de la physique météo.<br><br>Les réglages <b>Soleil</b> et <b>Vent</b> adaptent ces termes à votre jardin. Ils ne jugent pas le ciel du jour.<br><br>Jardin, tissu et microclimat varient encore. Le score 1–5 est un bon guide, pas une garantie (écart typique ~20–30%).',
       keyTemp:'<br>Temp', keyRain:'Pluie<br>risque', keyHum:'Humidité<br>+ pic', keyWind:'Rafale<br>+ vent',
       fetching:'Météo…', retrying:'Nouvel essai…', backup:'Source de secours…',
+      backupNote:'Prévision de secours — soleil limité',
       noData:'pas de données',
       guideBody:'<b>1/5 Pluie</b> – fort risque de pluie<br><b>2/5 Faible</b> – un peu de pluie ou froid + calme + nuageux<br><b>3/5 Lent</b> – humidité ou conditions douces<br><b>4/5 Bon</b> – vent ou chaleur corrects, peu de pluie<br><b>5/5 Ideal</b> – sec, venteux, assez chaud, faible humidité<br><br>Votre jardin peut changer le temps de séchage de 20-30%. Utilisez ±1 si l’espace est très abrité ou très ouvert.'
     },
@@ -1079,6 +1118,7 @@
       physicsBody:'Trocknen hängt vor allem von Sonne (Strahlung), trockener Luft und Wind ab. WashDry schätzt eine stündliche Rate aus der Vorhersage — inklusive Solarstrahlung — in vereinfachter Wetterphysik.<br><br><b>Sonne</b>- und <b>Wind</b>-Einstellungen skalieren diese Begriffe für Ihren Hof. Sie bewerten nicht den heutigen Himmel.<br><br>Hof, Stoff und Mikroklima variieren weiter. Die 1–5-Note ist ein guter Anhalt, keine Garantie (~20–30% Abweichung normal).',
       keyTemp:'<br>Temp', keyRain:'Regen<br>Chance', keyHum:'Feuchte<br>+ Spitze', keyWind:'Böe<br>+ Wind',
       fetching:'Wetter…', retrying:'Erneuter Versuch…', backup:'Ersatzquelle…',
+      backupNote:'Ersatzvorhersage — wenig Sonnendetail',
       noData:'keine Daten',
       guideBody:'<b>1/5 Regen</b> – hohes Regenrisiko<br><b>2/5 Schlecht</b> – etwas Regen oder kalt + windstill + bewölkt<br><b>3/5 Langsam</b> – Luftfeuchtigkeit oder milde Lage<br><b>4/5 Gut</b> – genug Wind oder Wärme, wenig Regen<br><b>5/5 Bestens</b> – trocken, windig, warm genug, niedrige Feuchte<br><br>Ihr Hof kann die Trocknungszeit um 20–30% ändern. Nutzen Sie ±1 bei sehr geschütztem oder sehr offenem Platz.'
     },
@@ -1105,6 +1145,7 @@
       physicsBody:'El secado depende sobre todo del sol (radiación), del aire seco y del viento. WashDry estima una tasa horaria del pronóstico — incluida la radiación solar — con física meteorológica simplificada.<br><br>Los ajustes de <b>Sol</b> y <b>Viento</b> adaptan esos términos a su patio. No juzgan el cielo de hoy.<br><br>Patio, tela y microclima siguen variando. La nota 1–5 es una buena guía, no una garantía (~20–30% de diferencia es normal).',
       keyTemp:'<br>Temp', keyRain:'Lluvia<br>riesgo', keyHum:'Humedad<br>+ pico', keyWind:'Ráfaga<br>+ viento',
       fetching:'Tiempo…', retrying:'Reintentando…', backup:'Fuente de respaldo…',
+      backupNote:'Pronóstico de respaldo — sol limitado',
       noData:'sin datos',
       guideBody:'<b>1/5 Lluvia</b> – alto riesgo de lluvia<br><b>2/5 Pobre</b> – algo de lluvia o frío + calma + nubes<br><b>3/5 Lento</b> – humedad o condiciones suaves<br><b>4/5 Bueno</b> – viento o calor decentes, poca lluvia<br><b>5/5 Ideal</b> – seco, con viento, suficiente calor, poca humedad<br><br>Su patio puede cambiar el tiempo de secado un 20-30%. Use ±1 si el espacio es muy resguardado o muy abierto.'
     }
@@ -1390,6 +1431,7 @@
     }
     updateYardUI();
     updateKeyToggleUI();
+    updateSourceNote();
   }
   document.querySelectorAll('[data-hour]').forEach(b => b.onclick = () => {
     document.querySelectorAll('[data-hour]').forEach(x => x.classList.remove('active'));
@@ -1649,6 +1691,20 @@
   function setLoadStatus(msg) {
     const el = $('loadStatus');
     if (el) el.textContent = msg;
+  }
+  function updateSourceNote() {
+    const el = $('sourceNote');
+    if (!el) return;
+    const tr = t();
+    if (state.source === 'met.no') {
+      el.textContent = tr.backupNote || i18n.en.backupNote;
+      el.classList.add('warn');
+      el.hidden = false;
+    } else {
+      el.textContent = '';
+      el.classList.remove('warn');
+      el.hidden = true;
+    }
   }
 
   async function fetchWeather() {
@@ -2079,6 +2135,7 @@
     const hh = String(ts.getHours()).padStart(2,'0');
     const mm = String(ts.getMinutes()).padStart(2,'0');
     $('timestamp').textContent = `${dd} ${mon} ${yy}, ${hh}:${mm}`;
+    updateSourceNote();
     // location name
     $('locName').textContent = state.place || t().setLocation;
     renderBars();
@@ -2309,14 +2366,28 @@
     bindStripScrub();
   }
 
+  // Summer cat (hanging logo) ↔ Winter cat (sombrero / workshop) — images, not the words “top/workshop cat”
   const BANTER = [
-    ['Top cat: Asking the clouds…', 'Workshop cat: We’ll hurry — I’m freezing.'],
-    ['Top cat: Fetching the forecast…', 'Workshop cat: Tell them the washing’s waiting.'],
-    ['Top cat: Trying the backup weather…', 'Workshop cat: Any port in a storm.'],
-    ['Top cat: Almost there…', 'Workshop cat: Pegs at the ready.']
+    ['Asking the clouds…', 'We’ll hurry — I’m freezing.'],
+    ['Fetching the forecast…', 'Tell them the washing’s waiting.'],
+    ['Trying the backup weather…', 'Any port in a storm.'],
+    ['Almost there…', 'Pegs at the ready.']
   ];
   let banterTimer = null;
   let banterIdx = 0;
+  function renderBanterPair(pair) {
+    const el = $('loadBanter');
+    if (!el || !pair) return;
+    el.innerHTML = `
+      <div class="banter-side">
+        <img src="cat-hanging.png" alt="">
+        <span>${pair[0]}</span>
+      </div>
+      <div class="banter-side">
+        <img src="cat-sombrero.png" alt="">
+        <span>${pair[1]}</span>
+      </div>`;
+  }
 
   function sampleCardHTML(withKey) {
     const tr = t();
@@ -2378,15 +2449,11 @@
     // Start light banter only if wait stretches past 1.5 s
     setTimeout(() => {
       if (!state.loading) return;
-      const pair = BANTER[banterIdx % BANTER.length];
-      const el = $('loadBanter');
-      if (el) el.textContent = pair[0] + '  ·  ' + pair[1];
+      renderBanterPair(BANTER[banterIdx % BANTER.length]);
       banterTimer = setInterval(() => {
         if (!state.loading) { clearInterval(banterTimer); banterTimer = null; return; }
         banterIdx++;
-        const p = BANTER[banterIdx % BANTER.length];
-        const e2 = $('loadBanter');
-        if (e2) e2.textContent = p[0] + '  ·  ' + p[1];
+        renderBanterPair(BANTER[banterIdx % BANTER.length]);
       }, 2800);
     }, 1500);
   }
