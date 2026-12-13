@@ -209,6 +209,13 @@
     gap: 6px;
     padding: 2px 10px 6px;
   }
+  .fabric-row .fabric-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-right: 2px;
+    white-space: nowrap;
+  }
   .fabric-row button {
     height: 28px;
     padding: 0 12px;
@@ -358,6 +365,23 @@
   .key-card {
     position: relative;
     opacity: 0.72;
+    min-height: 120px;
+  }
+  .guide-rating {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 22px;
+    height: 22px;
+    border-radius: 50%;
+    color: #fff;
+    font-size: 10px;
+    font-weight: 800;
+    vertical-align: -4px;
+    margin-right: 4px;
+    box-shadow:
+      inset 0 1px 1px rgba(255,255,255,0.35),
+      inset 0 -1px 1px rgba(0,0,0,0.15);
   }
   .key-overlay {
     position: absolute;
@@ -656,15 +680,40 @@
     border: 1px solid var(--border);
     border-radius: 12px;
   }
+  .strip-label-row {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin: 1px 0 1px 1px;
+    min-height: 16px;
+  }
+  /* Today a touch higher; Tomorrow same amount lower — clear of selection ring */
+  .strip-label-row:first-child {
+    margin-bottom: 0;
+    margin-top: 0;
+  }
+  .strip-label-row:last-child {
+    margin-top: 4px;
+    margin-bottom: 2px;
+  }
   .strip-label {
     font-size: 10px;
     font-weight: 600;
     color: var(--muted);
-    margin: 2px 0 1px 1px;
     letter-spacing: 0.02em;
+    flex: 0 0 4.6em; /* same start for both summaries */
+    white-space: nowrap;
+  }
+  .strip-sum {
+    font-size: 12px;
+    font-weight: 600;
+    color: #37474f;
+    line-height: 1.2;
+    min-width: 0;
+    flex: 1;
   }
   .rating-strip-wrap {
-    margin: 4px 0 0;
+    margin: 2px 0 0;
     position: relative;
   }
   .rating-strip {
@@ -831,11 +880,17 @@
     </div>
 
     <div class="rating-strip-wrap" id="stripWrap">
-      <div class="strip-label">Today</div>
+      <div class="strip-label-row">
+        <span class="strip-label" id="stripLabToday">Today</span>
+        <span class="strip-sum" id="todaySum"></span>
+      </div>
       <div class="rating-strip" id="todayStrip"></div>
       <div class="hour-labels" id="hourLabels"></div>
       <div class="rating-strip" id="tomStrip"></div>
-      <div class="strip-label">Tomorrow</div>
+      <div class="strip-label-row">
+        <span class="strip-label" id="stripLabTom">Tomorrow</span>
+        <span class="strip-sum" id="tomSum"></span>
+      </div>
     </div>
   </div>
 
@@ -865,8 +920,9 @@
     </div>
   </div>
   <div class="fabric-row" id="fabricRow">
+    <span class="fabric-label" id="fabricLabel">Fabric</span>
     <button type="button" data-fabric="light" id="fabLight">Light</button>
-    <button type="button" data-fabric="normal" id="fabNormal" class="active">Normal</button>
+    <button type="button" data-fabric="normal" id="fabNormal" class="active">Medium</button>
     <button type="button" data-fabric="heavy" id="fabHeavy">Heavy</button>
   </div>
 
@@ -1001,13 +1057,13 @@
       </div>
     </div>
     <p id="infoBody" style="font-size:13px;line-height:1.4;margin-top:4px">
-      <b>1/5 Rain</b> – high chance of rain or wet conditions<br>
-      <b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br>
-      <b>3/5 Slow</b> – humidity or mild conditions slow drying<br>
-      <b>4/5 Good</b> – decent wind or warmth, low rain risk<br>
-      <b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br>
+      <span class="guide-rating r1">1</span> <b>Rain</b> – high chance of rain or wet conditions<br>
+      <span class="guide-rating r2">2</span> <b>Poor</b> – some rain risk or cold + calm + cloudy<br>
+      <span class="guide-rating r3">3</span> <b>Slow</b> – humidity or mild conditions slow drying<br>
+      <span class="guide-rating r4">4</span> <b>Good</b> – decent wind or warmth, low rain risk<br>
+      <span class="guide-rating r5">5</span> <b>Best</b> – dry, breezy, warm enough, low humidity<br><br>
       <b>Light</b> – shirts, underwear, socks, thin synthetic sportswear<br>
-      <b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br>
+      <b>Medium</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br>
       <b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items<br><br>
       In cool, damp, light wind, <b>sunshine does most of the drying</b> — more than small differences in humidity or wind. Hours that look alike on the card can still rank differently if one is duller. That is normal drying physics, not a glitch.<br><br>
       Grey time under the rating is an estimated dry-by window if you hang out from that hour, adding drying hour-by-hour (rain can reset progress).<br><br>
@@ -1020,7 +1076,7 @@
       Drying is driven mainly by sunshine (radiation), how dry the air is, and wind. WashDry estimates an hourly drying rate from the forecast — including solar radiation — in a simplified form of the same physics used in weather science.<br><br>
       The grey time under the rating adds those hourly rates forward from the hour you select until the load is dry (or rain resets progress). That is closer to real line time than a single-hour snapshot.<br><br>
       <b>Sun</b> and <b>Wind</b> settings scale those terms for your garden (shade, walls, exposure). They do not re-judge today’s sky.<br><br>
-      Real yards, fabric, and small-scale weather still vary. Treat scores and times as a good guide, not a guarantee — differences of about 20–30% are normal.
+      Real yards, fabric, and small-scale weather still vary — often by about 20–30%. Use <b>Sun</b>, <b>Wind</b>, and Yard so that gap matches <i>your</i> line; they reduce site bias, not random forecast error. Forecasts are model-grid weather (a few km to tens of km), not your fence line.
     </div>
   </div>
 
@@ -1070,7 +1126,7 @@
       setLocation:'Set location', currentLoc:'Current location',
       months:['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'],
       addHome:'+Home Screen',
-      fabricLight:'Light', fabricNormal:'Normal', fabricHeavy:'Heavy',
+      fabricLabel:'Fabric', fabricLight:'Light', fabricNormal:'Medium', fabricHeavy:'Heavy',
       yardLabel:'Yard adjustment', keyLabel:'Metric key on load',
       showKey:'Show key', hideKey:'Hide key',
       less:'Less', same:'Same', more:'More',
@@ -1079,12 +1135,12 @@
       gardenNote:'These are about <i>your garden</i>, <b style="font-weight:700;color:var(--text)">not</b> <i>today’s forecast</i>.',
       storageNote:'Settings are saved on this device for this way of opening the app (Home Screen and Safari keep separate copies on iPhone).',
       physics:'Physics',
-      physicsBody:'Drying is driven mainly by sunshine (radiation), how dry the air is, and wind. WashDry estimates an hourly drying rate from the forecast — including solar radiation — in a simplified form of the same physics used in weather science.<br><br>The grey time under the rating adds those hourly rates forward from the hour you select until the load is dry (or rain resets progress). That is closer to real line time than a single-hour snapshot.<br><br><b>Sun</b> and <b>Wind</b> settings scale those terms for your garden (shade, walls, exposure). They do not re-judge today’s sky.<br><br>Real yards, fabric, and small-scale weather still vary. Treat scores and times as a good guide, not a guarantee — differences of about 20–30% are normal.',
+      physicsBody:'Drying is driven mainly by sunshine (radiation), how dry the air is, and wind. WashDry estimates an hourly drying rate from the forecast — including solar radiation — in a simplified form of the same physics used in weather science.<br><br>The grey time under the rating adds those hourly rates forward from the hour you select until the load is dry (or rain resets progress). That is closer to real line time than a single-hour snapshot.<br><br><b>Sun</b> and <b>Wind</b> settings scale those terms for your garden (shade, walls, exposure). They do not re-judge today’s sky.<br><br>Real yards, fabric, and small-scale weather still vary — often by about 20–30%. Use <b>Sun</b>, <b>Wind</b>, and Yard so that gap matches <i>your</i> line; they reduce site bias, not random forecast error. Forecasts are model-grid weather (a few km to tens of km), not your fence line.',
       keyTemp:'<br>Temp', keyRain:'Rain<br>chance', keyHum:'Humidity<br>+ peak', keyWind:'Gust<br>+ wind',
       fetching:'Fetching weather…', retrying:'Retrying forecast…', backup:'Trying backup weather…',
       backupNote:'Backup forecast — sun detail limited',
       noData:'no data',
-      guideBody:'<b>1/5 Rain</b> – high chance of rain or wet conditions<br><b>2/5 Poor</b> – some rain risk or cold + calm + cloudy<br><b>3/5 Slow</b> – humidity or mild conditions slow drying<br><b>4/5 Good</b> – decent wind or warmth, low rain risk<br><b>5/5 Best</b> – dry, breezy, warm enough, low humidity<br><br>In cool, damp, light wind, <b>sunshine does most of the drying</b> — more than small differences in humidity or wind. Hours that look alike on the card can still rank differently if one is duller. That is normal drying physics, not a glitch.<br><br>Grey time under the rating is an estimated dry-by window if you hang out from that hour, adding drying hour-by-hour (rain can reset progress). Shown as a short range or a clock time.<br><br>A tiny white dot at the top or bottom of the score means that hour is close to the rating above or below.<br><br>Gust appears only when strong (about 20 mph / 32 km/h+).<br><br>If the main forecast is unavailable, a backup source is used and a note appears under the time — sunshine detail may be limited then.<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster)<br><b>Normal</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.'
+      guideBody:'<span class="guide-rating r1">1</span> <b>Rain</b> – high chance of rain or wet conditions<br><span class="guide-rating r2">2</span> <b>Poor</b> – some rain risk or cold + calm + cloudy<br><span class="guide-rating r3">3</span> <b>Slow</b> – humidity or mild conditions slow drying<br><span class="guide-rating r4">4</span> <b>Good</b> – decent wind or warmth, low rain risk<br><span class="guide-rating r5">5</span> <b>Best</b> – dry, breezy, warm enough, low humidity<br><br>In cool, damp, light wind, <b>sunshine does most of the drying</b> — more than small differences in humidity or wind. Hours that look alike on the card can still rank differently if one is duller. That is normal drying physics, not a glitch.<br><br>Grey time under the rating is an estimated dry-by window if you hang out from that hour, adding drying hour-by-hour (rain can reset progress). Shown as a short range or a clock time.<br><br>A tiny white dot at the top or bottom of the score means that hour is close to the rating above or below.<br><br>Gust appears only when strong (about 20 mph / 32 km/h+).<br><br>If the main forecast is unavailable, a backup source is used and a note appears under the time — sunshine detail may be limited then.<br><br><b>Light</b> – shirts, underwear, socks, thin synthetic sportswear (dries faster)<br><b>Medium</b> – jeans, T-shirts, pyjamas, cotton dresses, school uniforms<br><b>Heavy</b> – towels, bedding, jumpers, hoodies, thick or padded items (dries slower)<br><br>Yard ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br><br><b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes. These change the drying physics, not necessarily the number.'
     },
     fr: {
       today:"Aujourd'hui", tomorrow:'Demain', now:'Maintenant', peak:'pic',
@@ -1097,7 +1153,7 @@
       setLocation:'Choisir un lieu', currentLoc:'Position actuelle',
       months:['jan','fév','mar','avr','mai','juin','juil','aoû','sep','oct','nov','déc'],
       addHome:'+Accueil',
-      fabricLight:'Léger', fabricNormal:'Normal', fabricHeavy:'Épais',
+      fabricLabel:'Tissu', fabricLight:'Léger', fabricNormal:'Moyen', fabricHeavy:'Épais',
       yardLabel:'Ajustement jardin', keyLabel:'Légende au chargement',
       showKey:'Afficher', hideKey:'Masquer',
       less:'Moins', same:'Pareil', more:'Plus',
@@ -1124,7 +1180,7 @@
       setLocation:'Ort festlegen', currentLoc:'Aktueller Standort',
       months:['Jan','Feb','Mär','Apr','Mai','Jun','Jul','Aug','Sep','Okt','Nov','Dez'],
       addHome:'+Home',
-      fabricLight:'Leicht', fabricNormal:'Normal', fabricHeavy:'Schwer',
+      fabricLabel:'Stoff', fabricLight:'Leicht', fabricNormal:'Mittel', fabricHeavy:'Schwer',
       yardLabel:'Hof-Anpassung', keyLabel:'Legende beim Laden',
       showKey:'Anzeigen', hideKey:'Ausblenden',
       less:'Weniger', same:'Gleich', more:'Mehr',
@@ -1151,7 +1207,7 @@
       setLocation:'Elegir ubicación', currentLoc:'Ubicación actual',
       months:['ene','feb','mar','abr','may','jun','jul','ago','sep','oct','nov','dic'],
       addHome:'+Inicio',
-      fabricLight:'Ligero', fabricNormal:'Normal', fabricHeavy:'Pesado',
+      fabricLabel:'Tela', fabricLight:'Ligero', fabricNormal:'Medio', fabricHeavy:'Pesado',
       yardLabel:'Ajuste del patio', keyLabel:'Clave al cargar',
       showKey:'Mostrar', hideKey:'Ocultar',
       less:'Menos', same:'Igual', more:'Más',
@@ -1328,6 +1384,11 @@
       const open = body.hidden;
       body.hidden = !open;
       if (btn) btn.classList.toggle('active', open);
+      if (open) {
+        setTimeout(() => {
+          try { body.scrollIntoView({ behavior: 'smooth', block: 'nearest' }); } catch (e) {}
+        }, 30);
+      }
     };
   }
   function toggleExp(id, btn) {
@@ -1405,6 +1466,7 @@
     const hint = $('addHomeHint');
     if (hint) hint.textContent = tr.addHome;
     // Fabric
+    if ($('fabricLabel')) $('fabricLabel').textContent = tr.fabricLabel || en.fabricLabel;
     if ($('fabLight')) $('fabLight').textContent = tr.fabricLight || en.fabricLight;
     if ($('fabNormal')) $('fabNormal').textContent = tr.fabricNormal || en.fabricNormal;
     if ($('fabHeavy')) $('fabHeavy').textContent = tr.fabricHeavy || en.fabricHeavy;
@@ -2136,6 +2198,53 @@
   }
 
   // Render
+  // Plain-English summary for strip row: future hours only within 04–19
+  function summarizeDay(day) {
+    if (!state.data || !state.data[day]) return '';
+    const nowH = new Date().getHours();
+    let start = 4;
+    if (day === 'today') {
+      if (nowH >= 20) return '';
+      start = Math.max(4, nowH);
+    }
+    let n = 0, wet = 0, rainish = 0, good = 0, best = 0, dull = 0, sunLate = 0;
+    let sumSW = 0, sumSWLate = 0, nLate = 0;
+    for (let h = start; h <= 19; h++) {
+      const e = state.data[day][h];
+      if (!e) continue;
+      n++;
+      const r = e.rating != null ? e.rating : 3; // weather quality only, not fabric
+      const pp = e.precipProb != null ? e.precipProb : 0;
+      const sw = e.sw != null ? e.sw : (e.shortwave != null ? e.shortwave : 0);
+      sumSW += sw;
+      if (h >= 12) { sumSWLate += sw; nLate++; }
+      if (entryIsWet(e) || pp >= 50) wet++;
+      else if (pp >= 25) rainish++;
+      if (r >= 5) best++;
+      else if (r >= 4) good++;
+      if (sw < 80 && pp < 25 && !entryIsWet(e)) dull++;
+    }
+    if (!n) return '';
+    const wetF = wet / n, rainF = rainish / n, goodF = (good + best) / n, bestF = best / n, dullF = dull / n;
+    const avgSW = sumSW / n;
+    const avgLate = nLate ? sumSWLate / nLate : 0;
+    const sunLater = avgLate > avgSW * 1.25 && avgLate > 120;
+
+    if (wetF >= 0.45) return 'Rain or showers likely';
+    if (wetF >= 0.2 || rainF >= 0.35) {
+      if (sunLater) return 'Showers, brighter later';
+      return 'Some rain risk';
+    }
+    if (bestF >= 0.4) return sunLater ? 'Mainly dry, sun later' : 'Mainly dry, good drying';
+    if (goodF >= 0.4) {
+      if (sunLater) return 'Mainly dry, sun later';
+      return 'Mainly dry';
+    }
+    if (dullF >= 0.45 || avgSW < 90) return sunLater ? 'Dull early, sun later' : 'Dull and slow';
+    if (sunLater) return 'Dry, sun later';
+    return 'Mixed drying';
+  }
+
   function renderAll() {
     if (!state.data) return;
     const nowH = new Date().getHours();
@@ -2192,10 +2301,11 @@
     const tomTitle = $('tomTitle') || document.querySelector('#tomorrowCard .card-title');
     if (tomTitle) tomTitle.textContent = tr.tomorrow;
 
-    // Strip labels
-    document.querySelectorAll('.strip-label').forEach((el, i) => {
-      el.textContent = i === 0 ? tr.today : tr.tomorrow;
-    });
+    // Strip labels + plain-language day summaries (future daylight hours)
+    if ($('stripLabToday')) $('stripLabToday').textContent = tr.today;
+    if ($('stripLabTom')) $('stripLabTom').textContent = tr.tomorrow;
+    if ($('todaySum')) $('todaySum').textContent = summarizeDay('today');
+    if ($('tomSum')) $('tomSum').textContent = summarizeDay('tomorrow');
 
     // Daylight notes under titles
     const meta = state.data.meta || {};
