@@ -687,10 +687,10 @@
     margin: 1px 0 1px 1px;
     min-height: 16px;
   }
-  /* Today a touch higher; Tomorrow same amount lower — clear of selection ring */
+  /* Today clear of selection ring / hour arrow; Tomorrow kept slightly lower */
   .strip-label-row:first-child {
-    margin-bottom: 0;
     margin-top: 0;
+    margin-bottom: 4px; /* space above strip so summary doesn’t touch arrow */
   }
   .strip-label-row:last-child {
     margin-top: 4px;
