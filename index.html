@@ -741,6 +741,47 @@
     margin: 2px 0 0;
     position: relative;
   }
+  .play-grid-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 4px 0 0;
+    min-height: 22px;
+  }
+  .play-grid-row .play-btn {
+    border: none;
+    background: none;
+    color: #607d8b;
+    font-size: 14px;
+    line-height: 1;
+    padding: 4px 6px;
+    cursor: pointer;
+  }
+  .play-grid-row .play-btn:active { color: var(--sel); }
+  .play-grid-row .play-from-now {
+    position: absolute;
+    left: 0;
+    top: 50%;
+    transform: translateY(-50%);
+  }
+  .play-grid-row .play-from-rise {
+    position: absolute;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    /* left % set in JS to sunrise hour */
+  }
+  .play-grid-row .play-label {
+    font-size: 10px;
+    font-weight: 600;
+    color: var(--muted);
+    letter-spacing: 0.02em;
+    user-select: none;
+  }
+  .card.play-dim {
+    opacity: 0.42;
+    transition: opacity 0.2s ease;
+  }
   .rating-strip {
     display: flex;
     height: 18px;
@@ -916,13 +957,18 @@
         <span class="strip-label" id="stripLabTom">Tomorrow</span>
         <span class="strip-sum" id="tomSum"></span>
       </div>
+      <div class="play-grid-row" id="playGridRow">
+        <button type="button" class="play-btn play-from-now" id="playFromNow" title="Play from now">▶</button>
+        <span class="play-label" id="playGridLabel">play grid</span>
+        <button type="button" class="play-btn play-from-rise" id="playFromRise" title="Play from sunrise">▶</button>
+      </div>
     </div>
   </div>
 
   <div class="cards" id="cards">
     <div class="card" id="todayCard">
       <div class="rating-col">
-        <div class="rating-circle r3" id="todayRating">—</div>
+        <div class="rating-circle" id="todayRating" style="background:#ccc">—</div>
         <div class="dry-time" id="todayDry"></div>
       </div>
       <div class="card-title-block">
@@ -934,7 +980,7 @@
 
     <div class="card" id="tomorrowCard">
       <div class="rating-col">
-        <div class="rating-circle r3" id="tomRating">—</div>
+        <div class="rating-circle" id="tomRating" style="background:#ccc">—</div>
         <div class="dry-time" id="tomDry"></div>
       </div>
       <div class="card-title-block">
@@ -1329,7 +1375,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       b.className = 'hour-btn ' + (h < 12 ? 'am' : 'pm');
       b.dataset.hour = h;
       b.textContent = (state.hour12 ? (h % 12 || 12) : h) + '+';
-      b.onclick = () => selectHour(h);
+      b.onclick = () => { stopGridPlay(true); selectHour(h); };
       if (h < 12) amRow.appendChild(b);
       else pmRow.appendChild(b);
     });
@@ -1339,6 +1385,96 @@ If the main forecast is unavailable, a backup is used and a note appears under t
 
   // opts.scrubbing: live drag on colour grid — update metrics + selection ring only;
   // hour buttons and full bar rebuild wait until release.
+  let gridPlayTimer = null;
+  let gridPlayQueue = [];
+  let gridPlayDay = null; // 'today' | 'tomorrow' while animating
+
+  function setPlayCardDim(day) {
+    const tc = $('todayCard');
+    const mc = $('tomorrowCard');
+    if (tc) tc.classList.toggle('play-dim', day === 'tomorrow');
+    if (mc) mc.classList.toggle('play-dim', day === 'today');
+  }
+  function clearPlayCardDim() {
+    const tc = $('todayCard');
+    const mc = $('tomorrowCard');
+    if (tc) tc.classList.remove('play-dim');
+    if (mc) mc.classList.remove('play-dim');
+  }
+  function currentFocusHour() {
+    const nowH = new Date().getHours();
+    if (nowH >= 4 && nowH <= 19) return nowH;
+    return Math.floor((state.data && state.data.meta && state.data.meta.sunriseToday) || 7);
+  }
+  function stopGridPlay(keepHour) {
+    if (gridPlayTimer) {
+      clearInterval(gridPlayTimer);
+      gridPlayTimer = null;
+    }
+    gridPlayQueue = [];
+    gridPlayDay = null;
+    clearPlayCardDim();
+    if (!keepHour) {
+      const h = currentFocusHour();
+      selectHour(h);
+    }
+  }
+  function buildPlayQueue(mode) {
+    // mode: 'now' | 'sunrise' — never include past hours on Today; then Tomorrow
+    const meta = (state.data && state.data.meta) || {};
+    const nowH = new Date().getHours();
+    const riseT = Math.floor(meta.sunriseToday ?? 7);
+    const riseM = Math.floor(meta.sunriseTom ?? riseT);
+    const q = [];
+    let todayStart;
+    if (mode === 'sunrise') {
+      todayStart = Math.max(4, riseT, nowH >= 4 && nowH <= 19 ? nowH : riseT);
+      // if after sunset band, skip to tomorrow daylight
+      if (nowH > 19) todayStart = 20; // no today hours
+    } else {
+      todayStart = (nowH >= 4 && nowH <= 19) ? nowH : (nowH < 4 ? 4 : 20);
+    }
+    for (let h of HOURS) {
+      if (h >= todayStart && h <= 19) q.push({ day: 'today', hour: h });
+    }
+    const tomStart = mode === 'sunrise' ? Math.max(4, riseM) : 4;
+    for (let h of HOURS) {
+      if (h >= tomStart && h <= 19) q.push({ day: 'tomorrow', hour: h });
+    }
+    return q;
+  }
+  function startGridPlay(mode) {
+    if (!state.data) return;
+    stopGridPlay(true);
+    gridPlayQueue = buildPlayQueue(mode);
+    if (!gridPlayQueue.length) return;
+    let i = 0;
+    const step = () => {
+      if (i >= gridPlayQueue.length) {
+        stopGridPlay(false); // end → current hour
+        return;
+      }
+      const item = gridPlayQueue[i++];
+      gridPlayDay = item.day;
+      setPlayCardDim(item.day);
+      selectHour(item.hour, { scrubbing: true, playDay: item.day });
+    };
+    step();
+    gridPlayTimer = setInterval(step, 1000); // ~1 grid hour / second
+  }
+  function bindPlayGrid() {
+    const a = $('playFromNow');
+    const b = $('playFromRise');
+    if (a && !a.dataset.bound) {
+      a.dataset.bound = '1';
+      a.onclick = (ev) => { ev.stopPropagation(); startGridPlay('now'); };
+    }
+    if (b && !b.dataset.bound) {
+      b.dataset.bound = '1';
+      b.onclick = (ev) => { ev.stopPropagation(); startGridPlay('sunrise'); };
+    }
+  }
+
   function selectHour(h, opts) {
     const scrubbing = opts && opts.scrubbing;
     const changed = state.selectedHour !== h;
@@ -1401,6 +1537,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     function onDown(ev) {
       // Only start scrub on the strips themselves
       if (!ev.target.closest || !ev.target.closest('.rating-strip')) return;
+      stopGridPlay(true); // user take-over: stop play, keep tapped hour
       dragging = true;
       const h = hourFromEvent(ev);
       if (h != null) selectHour(h, { scrubbing: true });
@@ -2577,7 +2714,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         tSeg.style.background = getComputedStyle(document.documentElement).getPropertyValue('--r'+r) || '#999';
       }
       if (h === selH) tSeg.classList.add('selected');
-      tSeg.onclick = () => selectHour(h);
+      tSeg.onclick = () => { stopGridPlay(true); selectHour(h); };
       todayStrip.appendChild(tSeg);
 
       // Label (hide the number 4)
@@ -2600,12 +2737,21 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         mSeg.style.background = getComputedStyle(document.documentElement).getPropertyValue('--r'+r) || '#999';
       }
       if (h === selH) mSeg.classList.add('selected');
-      mSeg.onclick = () => selectHour(h);
+      mSeg.onclick = () => { stopGridPlay(true); selectHour(h); };
       tomStrip.appendChild(mSeg);
     });
     // Keep arrow dim state correct after re-render
     if (state.selectedHour != null) updateNowArrowDim(state.selectedHour);
     bindStripScrub();
+    bindPlayGrid();
+    // Place sunrise play control under sunrise hour on the strip
+    const riseBtn = $('playFromRise');
+    if (riseBtn) {
+      const startH = 4;
+      const totalH = 16;
+      const risePos = Math.max(0, Math.min(1, (riseT - startH + 0.5) / totalH));
+      riseBtn.style.left = (risePos * 100).toFixed(2) + '%';
+    }
   }
 
   // Summer cat (hanging logo) ↔ Winter cat (sombrero / workshop) — images, not the words “top/workshop cat”
@@ -2634,7 +2780,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
   function sampleCardHTML(withKey) {
     const tr = t();
     const en = i18n.en;
-    // Subdued example metrics matching real card layout
+    // Placeholder only — grey dashes, never a real-looking score (avoids “fake 4/5” flash)
     const key = withKey ? `
       <div class="key-overlay">
         <div></div>
@@ -2648,29 +2794,26 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     return `
       <div class="card key-card" style="position:relative">
         <div class="rating-col">
-          <div class="rating-circle r4">4/5</div>
-          <div class="dry-time">2–3 h</div>
+          <div class="rating-circle" style="background:#ccc">—</div>
+          <div class="dry-time">—</div>
         </div>
         <div class="card-title-block">
           <div class="card-title">${tr.today || 'Today'}</div>
           <div class="card-sub" style="display:none"></div>
         </div>
         <div class="metrics">
-          <div class="metric temp-m"><span class="val temp">18</span><span class="unit">°C</span></div>
-          <div class="metric rain-m">
-            <div class="icon-wrap"></div>
-            <div class="rain-line"><span class="val rain">10</span><span class="unit rain-pct">%</span></div>
+          <div class="metric temp-m missing"><span class="val temp">—</span><span class="unit">°</span></div>
+          <div class="metric rain-m missing">
+            <div class="rain-line"><span class="val rain">—</span><span class="unit rain-pct">%</span></div>
           </div>
-          <div class="metric humid-m">
+          <div class="metric humid-m missing">
             <div class="hum-line-wrap">
-              <div class="hum-line"><span class="val hum">65</span><span class="unit hum-pct">%</span></div>
+              <div class="hum-line"><span class="val hum">—</span><span class="unit hum-pct">%</span></div>
             </div>
-            <div class="peak-block"><div class="peak-row"><span class="peak-label">peak</span><span class="peak-val">0.0</span></div><span class="peak-unit">mm/hr</span></div>
           </div>
-          <div class="metric wind-m">
-            <span class="val gust">18</span>
-            <div class="wind-mid"><span class="unit">mph</span></div>
-            <span class="val wind">9</span>
+          <div class="metric wind-m missing">
+            <div class="wind-mid"><span class="unit">—</span></div>
+            <span class="val wind">—</span>
           </div>
         </div>
         ${key}
@@ -2705,7 +2848,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     $('cards').innerHTML = `
       <div class="card" id="todayCard">
         <div class="rating-col">
-          <div class="rating-circle r3" id="todayRating">—</div>
+          <div class="rating-circle" id="todayRating" style="background:#ccc">—</div>
           <div class="dry-time" id="todayDry"></div>
         </div>
         <div class="card-title-block">
@@ -2716,7 +2859,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       </div>
       <div class="card" id="tomorrowCard">
         <div class="rating-col">
-          <div class="rating-circle r3" id="tomRating">—</div>
+          <div class="rating-circle" id="tomRating" style="background:#ccc">—</div>
           <div class="dry-time" id="tomDry"></div>
         </div>
         <div class="card-title-block">
