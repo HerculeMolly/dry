@@ -102,8 +102,37 @@
   }
   .loc-btn.active, .set-btn.active, .info-btn.active { background: #e3f2fd; border-color: var(--sel); }
   .hours {
-    display: flex; flex-direction: column; gap: 4px; padding: 0 8px 6px;
+    display: flex; flex-direction: column; gap: 4px; padding: 2px 4px 4px;
     align-items: center;
+  }
+  .hours.collapsed { display: none; }
+  .hour-toggle {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    margin: 0 0 2px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    width: 100%;
+  }
+  .hour-toggle .hour-toggle-label {
+    grid-column: 2;
+    text-align: center;
+    white-space: nowrap;
+  }
+  .hour-toggle .chevron {
+    grid-column: 3;
+    justify-self: start;
+    margin-left: 5px;
+    font-size: 18px;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--sel);
   }
   .hours-row {
     display: flex; gap: 3px; align-items: center;
@@ -712,13 +741,13 @@
     margin: 1px 0 1px 1px;
     min-height: 16px;
   }
-  /* Today clear of selection ring / hour arrow; Tomorrow kept slightly lower */
+  /* Clear of strip / selection ring — more open than before */
   .strip-label-row:first-child {
-    margin-top: 0;
-    margin-bottom: 4px; /* space above strip so summary doesn’t touch arrow */
+    margin-top: 8px;
+    margin-bottom: 8px;
   }
   .strip-label-row:last-child {
-    margin-top: 4px;
+    margin-top: 12px;
     margin-bottom: 2px;
   }
   .strip-label {
@@ -931,8 +960,6 @@
     <button class="info-btn" id="btnInfo" title="Guide">📖<span class="guide-q" id="guideQ">?</span></button>
   </div>
 
-  <div class="hours" id="hourRow"></div>
-
   <!-- Centre interactive block (high on screen) -->
   <div class="centre-block" id="centreBlock">
     <div class="meta-row">
@@ -944,6 +971,11 @@
       <span class="time-sel" id="selectedRange">—</span>
       <span class="yard-badge" id="yardBadge" style="display:none"></span>
     </div>
+    <button type="button" class="hour-toggle" id="hourToggle" aria-expanded="false">
+      <span class="hour-toggle-label" id="hourToggleText">select hours in grid</span>
+      <span class="chevron" id="hourToggleChev">▾</span>
+    </button>
+    <div class="hours collapsed" id="hourRow"></div>
 
     <div class="rating-strip-wrap" id="stripWrap">
       <div class="strip-label-row">
@@ -1197,13 +1229,17 @@
     showKey: true, // first-run / settings toggle for metric key overlay
     guideSeen: false, // after first Guide open, ? goes muted
     selectedHour: null,
+    hoursExpanded: false, // am/pm rows collapsed by default — grid first
     data: null,
     source: 'open-meteo',
     loading: false,
     error: null
   };
 
-  const HOURS = [4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]; // 4 is shown in colour strip but label is hidden
+  const HOURS = [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]; // 05–21 band
+  const HOUR_LO = HOURS[0];
+  const HOUR_HI = HOURS[HOURS.length - 1];
+  const HOUR_SPAN = HOUR_HI - HOUR_LO + 1; // 17
   const i18n = {
     en: {
       today:'Today', tomorrow:'Tomorrow', now:'Now', peak:'peak',
@@ -1381,6 +1417,24 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     });
     hourRow.appendChild(amRow);
     hourRow.appendChild(pmRow);
+    updateHourToggleUI();
+  }
+
+  function updateHourToggleUI() {
+    const row = $('hourRow');
+    const chev = $('hourToggleChev');
+    const btn = $('hourToggle');
+    const open = !!state.hoursExpanded;
+    if (row) row.classList.toggle('collapsed', !open);
+    if (chev) chev.textContent = open ? '▴' : '▾';
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+  }
+  if ($('hourToggle')) {
+    $('hourToggle').onclick = () => {
+      state.hoursExpanded = !state.hoursExpanded;
+      updateHourToggleUI();
+      saveSettings();
+    };
   }
 
   // opts.scrubbing: live drag on colour grid — update metrics + selection ring only;
@@ -1403,7 +1457,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
   }
   function currentFocusHour() {
     const nowH = new Date().getHours();
-    if (nowH >= 4 && nowH <= 19) return nowH;
+    if (nowH >= HOUR_LO && nowH <= HOUR_HI) return nowH;
     return Math.floor((state.data && state.data.meta && state.data.meta.sunriseToday) || 7);
   }
   function stopGridPlay(keepHour) {
@@ -1428,18 +1482,17 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     const q = [];
     let todayStart;
     if (mode === 'sunrise') {
-      todayStart = Math.max(4, riseT, nowH >= 4 && nowH <= 19 ? nowH : riseT);
-      // if after sunset band, skip to tomorrow daylight
-      if (nowH > 19) todayStart = 20; // no today hours
+      todayStart = Math.max(HOUR_LO, riseT, (nowH >= HOUR_LO && nowH <= HOUR_HI) ? nowH : riseT);
+      if (nowH > HOUR_HI) todayStart = HOUR_HI + 1; // no today hours
     } else {
-      todayStart = (nowH >= 4 && nowH <= 19) ? nowH : (nowH < 4 ? 4 : 20);
+      todayStart = (nowH >= HOUR_LO && nowH <= HOUR_HI) ? nowH : (nowH < HOUR_LO ? HOUR_LO : HOUR_HI + 1);
     }
     for (let h of HOURS) {
-      if (h >= todayStart && h <= 19) q.push({ day: 'today', hour: h });
+      if (h >= todayStart && h <= HOUR_HI) q.push({ day: 'today', hour: h });
     }
-    const tomStart = mode === 'sunrise' ? Math.max(4, riseM) : 4;
+    const tomStart = mode === 'sunrise' ? Math.max(HOUR_LO, riseM) : HOUR_LO;
     for (let h of HOURS) {
-      if (h >= tomStart && h <= 19) q.push({ day: 'tomorrow', hour: h });
+      if (h >= tomStart && h <= HOUR_HI) q.push({ day: 'tomorrow', hour: h });
     }
     return q;
   }
@@ -1571,7 +1624,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     const nowLabel = document.querySelector('.hour-labels span.now');
     if (!nowLabel) return;
     const nowH = new Date().getHours();
-    const arrowHour = (nowH >= 4 && nowH <= 19) ? nowH
+    const arrowHour = (nowH >= HOUR_LO && nowH <= HOUR_HI) ? nowH
       : Math.floor((state.data && state.data.meta && state.data.meta.sunriseToday) || 7);
     nowLabel.classList.toggle('dimmed', selectedH !== arrowHour);
   }
@@ -1820,9 +1873,9 @@ If the main forecast is unavailable, a backup is used and a note appears under t
 
   // Sun / Wind local-condition overrides (Less / Same / More → −1 / 0 / +1)
   function periodForHour(hour) {
-    if (hour >= 4 && hour <= 10) return 'morning';
+    if (hour >= HOUR_LO && hour <= 10) return 'morning';
     if (hour >= 11 && hour <= 14) return 'midday';
-    if (hour >= 15 && hour <= 19) return 'afternoon';
+    if (hour >= 15 && hour <= HOUR_HI) return 'afternoon';
     return 'midday';
   }
   function setSunWind(period, kind, val) {
@@ -2380,11 +2433,11 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       return sum >= W;
     }
 
-    for (let h = startHour; h <= 19; h++) {
+    for (let h = startHour; h <= HOUR_HI; h++) {
       if (consider(day, h)) break;
     }
     if (sum < W && day === 'today') {
-      for (let h = 4; h <= 19; h++) {
+      for (let h = HOUR_LO; h <= HOUR_HI; h++) {
         if (consider('tomorrow', h)) break;
       }
     }
@@ -2398,7 +2451,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     if (hoursUsed <= 6) return '4–6 h';
 
     const tr = t();
-    const hr = Math.min(endHour + 1, 19);
+    const hr = Math.min(endHour + 1, HOUR_HI);
     let label;
     if (state.hour12) {
       const h12 = hr % 12 || 12;
@@ -2438,14 +2491,14 @@ If the main forecast is unavailable, a backup is used and a note appears under t
   function summarizeDay(day) {
     if (!state.data || !state.data[day]) return '';
     const nowH = new Date().getHours();
-    let start = 4;
+    let start = HOUR_LO;
     if (day === 'today') {
-      if (nowH >= 20) return '';
-      start = Math.max(4, nowH);
+      if (nowH > HOUR_HI) return '';
+      start = Math.max(HOUR_LO, nowH);
     }
     let n = 0, wet = 0, rainish = 0, good = 0, best = 0, dull = 0, sunLate = 0;
     let sumSW = 0, sumSWLate = 0, nLate = 0;
-    for (let h = start; h <= 19; h++) {
+    for (let h = start; h <= HOUR_HI; h++) {
       const e = state.data[day][h];
       if (!e) continue;
       n++;
@@ -2490,16 +2543,15 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     // Default hour: current hour if inside display range, otherwise sunrise
     let def = state.selectedHour;
     if (def == null) {
-      if (nowH >= 4 && nowH <= 19) def = nowH;
-      else def = Math.max(4, Math.min(19, sunriseH));
+      if (nowH >= HOUR_LO && nowH <= HOUR_HI) def = nowH;
+      else def = Math.max(HOUR_LO, Math.min(HOUR_HI, sunriseH));
     }
     // mark past only visually (still selectable for Tomorrow)
-    // After 19:00 local, all of Today's hours are past. Before 4:00, none are.
     document.querySelectorAll('.hour-btn').forEach(b => {
       const h = +b.dataset.hour;
       let isPast = false;
-      if (nowH > 19) isPast = true;
-      else if (nowH >= 4) isPast = h < nowH;
+      if (nowH > HOUR_HI) isPast = true;
+      else if (nowH >= HOUR_LO) isPast = h < nowH;
       b.classList.toggle('past', isPast);
     });
     selectHour(def);
@@ -2573,7 +2625,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     const dEl = dryId ? $(dryId) : null;
     const nowH = new Date().getHours();
     // Only mark Today hours as past when they are actually earlier today (not after midnight)
-    const isPastToday = day === 'today' && (nowH > 19 || (nowH >= 4 && hour < nowH));
+    const isPastToday = day === 'today' && (nowH > HOUR_HI || (nowH >= HOUR_LO && hour < nowH));
 
     if (!e || isPastToday) {
       rEl.textContent = '—';
@@ -2683,10 +2735,9 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     const riseM = meta.sunriseTom   ?? riseT;
     const setM  = meta.sunsetTom    ?? setT;
 
-    // Precise daylight band: from today's sunrise to tomorrow's sunset
-    // HOURS runs 4→19, so total span = 16 hours
-    const startH = 4;
-    const totalH = 16;
+    // Precise daylight band across the strip
+    const startH = HOUR_LO;
+    const totalH = HOUR_SPAN;
     const bandStart = Math.max(0, Math.min(1, (riseT - startH) / totalH));
     const bandEnd   = Math.max(0, Math.min(1, (setM - startH) / totalH));
     const p1 = (bandStart * 100).toFixed(1);
@@ -2704,7 +2755,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       tSeg.dataset.hour = h;
       const tEntry = state.data.today && state.data.today[h];
       // After 19:00 all Today slots are past; before 4:00 none are
-      const tPast = (nowH > 19) ? true : (nowH >= 4 && h < nowH);
+      const tPast = (nowH > HOUR_HI) ? true : (nowH >= HOUR_LO && h < nowH);
       const tNight = (h + 1 <= riseT || h >= setT);
       if (tPast || tNight || !tEntry) {
         tSeg.style.background = '#ccc';
@@ -2719,8 +2770,8 @@ If the main forecast is unavailable, a backup is used and a note appears under t
 
       // Label (hide the number 4)
       const lab = document.createElement('span');
-      lab.textContent = (h === 4) ? '' : h;
-      const arrowHour = (nowH >= 4 && nowH <= 19) ? nowH : Math.floor((state.data.meta && state.data.meta.sunriseToday) || 7);
+      lab.textContent = (h === HOUR_LO) ? '' : String(h);
+      const arrowHour = (nowH >= HOUR_LO && nowH <= HOUR_HI) ? nowH : Math.floor((state.data.meta && state.data.meta.sunriseToday) || 7);
       if (h === arrowHour) lab.classList.add('now');
       labels.appendChild(lab);
 
@@ -2747,9 +2798,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     // Place sunrise play control under sunrise hour on the strip
     const riseBtn = $('playFromRise');
     if (riseBtn) {
-      const startH = 4;
-      const totalH = 16;
-      const risePos = Math.max(0, Math.min(1, (riseT - startH + 0.5) / totalH));
+      const risePos = Math.max(0, Math.min(1, (riseT - HOUR_LO + 0.5) / HOUR_SPAN));
       riseBtn.style.left = (risePos * 100).toFixed(2) + '%';
     }
   }
@@ -2887,7 +2936,8 @@ If the main forecast is unavailable, a backup is used and a note appears under t
           afternoon: (state.wind && state.wind.afternoon) || 0
         },
         showKey: state.showKey !== false,
-        guideSeen: !!state.guideSeen
+        guideSeen: !!state.guideSeen,
+        hoursExpanded: !!state.hoursExpanded
       };
       localStorage.setItem('washdry', JSON.stringify(payload));
     } catch(e){ console.warn('saveSettings failed', e); }
@@ -2920,6 +2970,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       }
       if (s.showKey != null) state.showKey = !!s.showKey;
       if (s.guideSeen != null) state.guideSeen = !!s.guideSeen;
+      if (s.hoursExpanded != null) state.hoursExpanded = !!s.hoursExpanded;
       // sync UI buttons
       document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('active', b.dataset.unit === state.unitTemp));
       document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', b.dataset.speed === state.unitSpeed));
