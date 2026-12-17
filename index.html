@@ -753,7 +753,7 @@
     margin-bottom: 8px;
   }
   .strip-label-row:last-child {
-    margin-top: 12px;
+    margin-top: 16px;
     margin-bottom: 2px;
   }
   .strip-label {
@@ -782,30 +782,21 @@
     align-items: center;
     justify-content: center;
     margin: 4px 0 0;
-    min-height: 22px;
+    min-height: 24px;
   }
   .play-grid-row .play-btn {
     border: none;
     background: none;
     color: #607d8b;
-    font-size: 14px;
+    font-size: 15px;
     line-height: 1;
-    padding: 4px 6px;
+    padding: 4px 8px;
     cursor: pointer;
-  }
-  .play-grid-row .play-btn:active { color: var(--sel); }
-  .play-grid-row .play-from-now {
-    position: absolute;
-    left: 0;
-    top: 50%;
-    transform: translateY(-50%);
-  }
-  .play-grid-row .play-from-rise {
     position: absolute;
     top: 50%;
     transform: translate(-50%, -50%);
-    /* left % set in JS to sunrise hour */
   }
+  .play-grid-row .play-btn:active { color: var(--sel); }
   .play-grid-row .play-label {
     font-size: 10px;
     font-weight: 600;
@@ -813,9 +804,141 @@
     letter-spacing: 0.02em;
     user-select: none;
   }
-  .card.play-dim {
-    opacity: 0.42;
-    transition: opacity 0.2s ease;
+  .rating-strip .seg {
+    transition: box-shadow 0.45s ease, transform 0.45s ease, opacity 0.25s ease;
+  }
+  .rating-strip .seg.play-pulse {
+    animation: playPulse 0.55s ease-out 1;
+  }
+  @keyframes playPulse {
+    0% { transform: scaleY(1.15); box-shadow: 0 0 0 2px #1976d2; }
+    50% { transform: scaleY(1.35); box-shadow: 0 0 0 3px rgba(25,118,210,0.55); }
+    100% { transform: scaleY(1.15); box-shadow: 0 0 0 2px #1976d2; }
+  }
+  .rating-strip {
+    position: relative;
+  }
+  .play-thumb {
+    position: absolute;
+    top: -2px;
+    bottom: -2px;
+    width: calc(100% / 17);
+    margin-left: calc(-0.5 * 100% / 17);
+    border: 2px solid #1976d2;
+    border-radius: 3px;
+    box-sizing: border-box;
+    pointer-events: none;
+    opacity: 0;
+    transition: left 0.45s ease, opacity 0.2s ease;
+    z-index: 3;
+  }
+  .play-thumb.on { opacity: 1; }
+  /* Play-mode chart — same footprint as two cards */
+  .play-chart {
+    background: var(--card);
+    border-radius: 12px;
+    padding: 8px 10px;
+    min-height: 242px;
+    height: 242px;
+    display: grid;
+    grid-template-columns: 58px 1fr;
+    gap: 4px 6px;
+    box-sizing: border-box;
+  }
+  .play-chart-day {
+    grid-row: 1 / -1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text);
+    writing-mode: horizontal-tb;
+  }
+  .play-chart-plot {
+    position: relative;
+    height: 100%;
+    display: grid;
+    grid-template-columns: 1.25fr 1.05fr 1.1fr 1fr;
+    gap: 0 5px; /* half previous gap */
+    align-items: stretch;
+  }
+  .play-col {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    min-height: 0;
+  }
+  .play-col .play-val {
+    font-size: 11px;
+    font-weight: 700;
+    line-height: 1.1;
+    margin-bottom: 3px;
+    color: #455a64;
+  }
+  .play-col .play-bars {
+    position: relative;
+    width: 88%;
+    max-width: 48px;
+    flex: 1;
+    min-height: 160px;
+  }
+  .play-col .bar {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    border-radius: 4px 4px 2px 2px;
+    transition: height 0.4s ease, background-color 0.4s ease, bottom 0.4s ease;
+  }
+  .play-col .bar.gust-outline {
+    background: transparent;
+    border: 2px solid #616161;
+    border-bottom: none;
+    border-radius: 4px 4px 0 0;
+    box-sizing: border-box;
+  }
+  .play-col .col-ref {
+    position: absolute;
+    left: 0;
+    right: 0;
+    height: 0;
+    border-top: 1px dashed rgba(0,0,0,0.2);
+    pointer-events: none;
+    z-index: 1;
+  }
+  .play-col .col-ref span {
+    position: absolute;
+    font-size: 9px;
+    font-weight: 600;
+    color: #90a4ae;
+    top: -7px;
+  }
+  /* ~10px outside the bar */
+  .play-col[data-m="temp"] .col-ref span {
+    right: 100%;
+    left: auto;
+    margin-right: 10px;
+  }
+  .play-col[data-m="wind"] .col-ref span {
+    left: 100%;
+    right: auto;
+    margin-left: 10px;
+  }
+  /* Single 50 label between rain & humidity */
+  .play-50-lab {
+    position: absolute;
+    transform: translate(-50%, 50%);
+    font-size: 9px;
+    font-weight: 600;
+    color: #90a4ae;
+    background: #fff;
+    padding: 0 3px;
+    line-height: 1;
+    pointer-events: none;
+    z-index: 2;
   }
   .rating-strip {
     display: flex;
@@ -996,9 +1119,9 @@
         <span class="strip-sum" id="tomSum"></span>
       </div>
       <div class="play-grid-row" id="playGridRow">
-        <button type="button" class="play-btn play-from-now" id="playFromNow" title="Play from now">▶</button>
+        <button type="button" class="play-btn" id="playFromRise" title="Play daylight">▶</button>
         <span class="play-label" id="playGridLabel">play grid</span>
-        <button type="button" class="play-btn play-from-rise" id="playFromRise" title="Play from sunrise">▶</button>
+        <button type="button" class="play-btn" id="playStop" title="Stop">■</button>
       </div>
     </div>
   </div>
@@ -1448,94 +1571,310 @@ If the main forecast is unavailable, a backup is used and a note appears under t
   let gridPlayTimer = null;
   let gridPlayQueue = [];
   let gridPlayDay = null; // 'today' | 'tomorrow' while animating
+  let gridPlayActive = false;
 
-  function setPlayCardDim(day) {
-    const tc = $('todayCard');
-    const mc = $('tomorrowCard');
-    if (tc) tc.classList.toggle('play-dim', day === 'tomorrow');
-    if (mc) mc.classList.toggle('play-dim', day === 'today');
-  }
-  function clearPlayCardDim() {
-    const tc = $('todayCard');
-    const mc = $('tomorrowCard');
-    if (tc) tc.classList.remove('play-dim');
-    if (mc) mc.classList.remove('play-dim');
-  }
   function currentFocusHour() {
     const nowH = new Date().getHours();
     if (nowH >= HOUR_LO && nowH <= HOUR_HI) return nowH;
     return Math.floor((state.data && state.data.meta && state.data.meta.sunriseToday) || 7);
+  }
+  function riseSet(day) {
+    const meta = (state.data && state.data.meta) || {};
+    if (day === 'today') {
+      return { rise: meta.sunriseToday ?? 7, set: meta.sunsetToday ?? 17 };
+    }
+    return {
+      rise: meta.sunriseTom ?? meta.sunriseToday ?? 7,
+      set: meta.sunsetTom ?? meta.sunsetToday ?? 17
+    };
+  }
+  function isDaylightHour(day, h) {
+    const { rise, set } = riseSet(day);
+    return !(h + 1 <= rise || h >= set);
+  }
+  function daylightHours(day) {
+    return HOURS.filter(h => isDaylightHour(day, h));
+  }
+  function cardsShellHTML() {
+    return `
+      <div class="card" id="todayCard">
+        <div class="rating-col">
+          <div class="rating-circle" id="todayRating" style="background:#ccc">—</div>
+          <div class="dry-time" id="todayDry"></div>
+        </div>
+        <div class="card-title-block">
+          <div class="card-title" id="todayTitle">Today</div>
+          <div class="card-sub" id="todaySub"></div>
+        </div>
+        <div class="metrics" id="todayMetrics"></div>
+      </div>
+      <div class="card" id="tomorrowCard">
+        <div class="rating-col">
+          <div class="rating-circle" id="tomRating" style="background:#ccc">—</div>
+          <div class="dry-time" id="tomDry"></div>
+        </div>
+        <div class="card-title-block">
+          <div class="card-title" id="tomTitle">Tomorrow</div>
+          <div class="card-sub" id="tomSub"></div>
+        </div>
+        <div class="metrics" id="tomMetrics"></div>
+      </div>`;
+  }
+  function restoreCardsAfterPlay() {
+    const el = $('cards');
+    if (!el) return;
+    el.innerHTML = cardsShellHTML();
+    applyLangUI();
+  }
+  function pulseSegForHour(h) {
+    document.querySelectorAll('.rating-strip .seg.selected').forEach(seg => {
+      seg.classList.remove('play-pulse');
+      void seg.offsetWidth;
+      seg.classList.add('play-pulse');
+      setTimeout(() => seg.classList.remove('play-pulse'), 600);
+    });
+  }
+  function tempBarColor(c) {
+    // long soft blend: pale → mid → stronger red
+    const t = Math.max(0, Math.min(40, c)) / 40;
+    const r = Math.round(255);
+    const g = Math.round(220 - t * 160);
+    const b = Math.round(210 - t * 180);
+    return `rgb(${r},${g},${b})`;
+  }
+  function speedForChart(kmh) {
+    if (kmh == null || isNaN(kmh)) return 0;
+    return state.unitSpeed === 'mph' ? kmh * 0.621371 : kmh;
+  }
+  function ensurePlayChartDOM() {
+    const el = $('cards');
+    if (!el) return null;
+    if ($('playChart')) return $('playChart');
+    const tr = t();
+    el.innerHTML = `
+      <div class="play-chart" id="playChart">
+        <div class="play-chart-day" id="playChartDay">${tr.today || 'Today'}</div>
+        <div class="play-chart-plot" id="playChartPlot">
+          <div class="play-col" data-m="temp">
+            <div class="play-val" id="playValTemp">—</div>
+            <div class="play-bars">
+              <div class="col-ref" style="bottom:50%"><span>20</span></div>
+              <div class="bar" id="playBarTemp"></div>
+            </div>
+          </div>
+          <div class="play-col" data-m="rain">
+            <div class="play-val" id="playValRain">—</div>
+            <div class="play-bars">
+              <div class="col-ref" style="bottom:50%"></div>
+              <div class="bar" id="playBarRain" style="background:#1565c0"></div>
+            </div>
+          </div>
+          <div class="play-col" data-m="hum">
+            <div class="play-val" id="playValHum">—</div>
+            <div class="play-bars">
+              <div class="col-ref" style="bottom:50%"></div>
+              <div class="bar" id="playBarHum" style="background:#64b5f6"></div>
+            </div>
+          </div>
+          <div class="play-col" data-m="wind">
+            <div class="play-val" id="playValWind">—</div>
+            <div class="play-bars">
+              <div class="col-ref" style="bottom:50%"><span>20</span></div>
+              <div class="bar" id="playBarWind" style="background:#616161"></div>
+              <div class="bar gust-outline" id="playBarGust"></div>
+            </div>
+          </div>
+          <span class="play-50-lab" id="play50Lab">50</span>
+        </div>
+      </div>`;
+    requestAnimationFrame(layoutPlay50);
+    return $('playChart');
+  }
+  function layoutPlay50() {
+    const plot = $('playChartPlot');
+    const lab = $('play50Lab');
+    if (!plot || !lab) return;
+    const rain = plot.querySelector('[data-m="rain"]');
+    const hum = plot.querySelector('[data-m="hum"]');
+    if (!rain || !hum) return;
+    const pr = plot.getBoundingClientRect();
+    const rr = rain.getBoundingClientRect();
+    const hr = hum.getBoundingClientRect();
+    // centre between rain & humidity columns
+    const mid = ((rr.right + hr.left) / 2) - pr.left;
+    lab.style.left = mid + 'px';
+    // align with 50% of the bar area (below value labels)
+    const bars = rain.querySelector('.play-bars');
+    if (bars) {
+      const br = bars.getBoundingClientRect();
+      const bottomFromPlot = pr.bottom - (br.top + br.height * 0.5);
+      lab.style.bottom = bottomFromPlot + 'px';
+    } else {
+      lab.style.bottom = '50%';
+    }
+  }
+  function updatePlayChart(day, hour) {
+    ensurePlayChartDOM();
+    const tr = t();
+    const dayEl = $('playChartDay');
+    if (dayEl) dayEl.textContent = day === 'tomorrow' ? (tr.tomorrow || 'Tomorrow') : (tr.today || 'Today');
+    const e = state.data && state.data[day] && state.data[day][hour];
+    const tempC = e && e.temp != null ? e.temp : null;
+    const rain = e && e.precipProb != null ? e.precipProb : null;
+    const hum = e && e.rh != null ? e.rh : null;
+    const windK = e && e.wind != null ? e.wind : null;
+    const gustK = e && e.gust != null ? e.gust : null;
+    const wind = speedForChart(windK);
+    const gust = speedForChart(gustK);
+
+    const tempShow = tempC == null ? null : (state.unitTemp === 'F' ? tempC * 9 / 5 + 32 : tempC);
+    // Chart always uses °C 0–40 for height; label uses display unit
+    const tempH = tempC == null ? 0 : Math.max(0, Math.min(100, (tempC / 40) * 100));
+    const rainH = rain == null ? 0 : Math.max(0, Math.min(100, rain));
+    const humH = hum == null ? 0 : Math.max(0, Math.min(100, hum));
+    const windH = Math.max(0, Math.min(100, (wind / 40) * 100));
+    const gustH = Math.max(0, Math.min(100, (gust / 40) * 100));
+
+    const bt = $('playBarTemp');
+    if (bt) {
+      bt.style.height = tempH + '%';
+      bt.style.background = tempC == null ? '#ccc' : tempBarColor(tempC);
+      if (tempC != null && tempC < 0) bt.style.boxShadow = '0 0 0 1px #6a1b9a';
+      else if (tempC != null && tempC > 40) bt.style.boxShadow = '0 0 0 1px #6a1b9a';
+      else bt.style.boxShadow = '';
+    }
+    const br = $('playBarRain'); if (br) br.style.height = rainH + '%';
+    const bh = $('playBarHum'); if (bh) bh.style.height = humH + '%';
+    const bw = $('playBarWind'); if (bw) bw.style.height = windH + '%';
+    const bg = $('playBarGust');
+    if (bg) {
+      const top = Math.max(windH, Math.min(100, gustH));
+      bg.style.height = Math.max(0, top - windH) + '%';
+      bg.style.bottom = windH + '%';
+    }
+
+    const vt = $('playValTemp');
+    if (vt) {
+      if (tempShow == null) vt.textContent = '—';
+      else {
+        const u = state.unitTemp === 'F' ? '°F' : '°C';
+        vt.textContent = Math.round(tempShow) + u;
+        // keep number inside top if very tall bar
+        vt.style.marginBottom = tempH > 92 ? '-2px' : '3px';
+      }
+    }
+    const vr = $('playValRain'); if (vr) vr.textContent = rain == null ? '—' : Math.round(rain) + '%';
+    const vh = $('playValHum'); if (vh) vh.textContent = hum == null ? '—' : Math.round(hum) + '%';
+    const vw = $('playValWind');
+    if (vw) {
+      if (windK == null) vw.textContent = '—';
+      else {
+        const u = state.unitSpeed === 'mph' ? 'mph' : 'km/h';
+        vw.textContent = Math.round(wind) + (gustK != null && gust > wind + 0.5 ? '↑' : '') + ' ' + u;
+      }
+    }
+    requestAnimationFrame(layoutPlay50);
   }
   function stopGridPlay(keepHour) {
     if (gridPlayTimer) {
       clearInterval(gridPlayTimer);
       gridPlayTimer = null;
     }
+    const was = gridPlayActive;
     gridPlayQueue = [];
     gridPlayDay = null;
-    clearPlayCardDim();
+    gridPlayActive = false;
+    updatePlayThumbs(null, null);
+    if (was) restoreCardsAfterPlay();
     if (!keepHour) {
       const h = currentFocusHour();
       selectHour(h);
+    } else if (state.selectedHour != null) {
+      selectHour(state.selectedHour);
     }
   }
-  function buildPlayQueue(mode) {
-    // mode: 'now' | 'sunrise' — never include past hours on Today; then Tomorrow
-    const meta = (state.data && state.data.meta) || {};
+  function buildPlayQueue() {
+    // Sunrise→sunset Today (from now if already light), then Tomorrow daylight only
+    if (!state.data) return [];
     const nowH = new Date().getHours();
-    const riseT = Math.floor(meta.sunriseToday ?? 7);
-    const riseM = Math.floor(meta.sunriseTom ?? riseT);
+    const { rise: riseT, set: setT } = riseSet('today');
+    const todayDL = daylightHours('today');
+    const tomDL = daylightHours('tomorrow');
     const q = [];
-    let todayStart;
-    if (mode === 'sunrise') {
-      todayStart = Math.max(HOUR_LO, riseT, (nowH >= HOUR_LO && nowH <= HOUR_HI) ? nowH : riseT);
-      if (nowH > HOUR_HI) todayStart = HOUR_HI + 1; // no today hours
+    const inTodayLight = isDaylightHour('today', nowH) || (nowH >= riseT && nowH < setT);
+    if (inTodayLight) {
+      todayDL.filter(h => h >= nowH).forEach(h => q.push({ day: 'today', hour: h }));
+      tomDL.forEach(h => q.push({ day: 'tomorrow', hour: h }));
+    } else if (nowH < riseT) {
+      todayDL.forEach(h => q.push({ day: 'today', hour: h }));
+      tomDL.forEach(h => q.push({ day: 'tomorrow', hour: h }));
     } else {
-      todayStart = (nowH >= HOUR_LO && nowH <= HOUR_HI) ? nowH : (nowH < HOUR_LO ? HOUR_LO : HOUR_HI + 1);
-    }
-    for (let h of HOURS) {
-      if (h >= todayStart && h <= HOUR_HI) q.push({ day: 'today', hour: h });
-    }
-    const tomStart = mode === 'sunrise' ? Math.max(HOUR_LO, riseM) : HOUR_LO;
-    for (let h of HOURS) {
-      if (h >= tomStart && h <= HOUR_HI) q.push({ day: 'tomorrow', hour: h });
+      // after dark → Tomorrow sunrise onward
+      tomDL.forEach(h => q.push({ day: 'tomorrow', hour: h }));
     }
     return q;
   }
-  function startGridPlay(mode) {
+  function startGridPlay() {
     if (!state.data) return;
     stopGridPlay(true);
-    gridPlayQueue = buildPlayQueue(mode);
+    gridPlayQueue = buildPlayQueue();
     if (!gridPlayQueue.length) return;
+    gridPlayActive = true;
+    ensurePlayChartDOM();
     let i = 0;
+    let prevDay = null;
     const step = () => {
       if (i >= gridPlayQueue.length) {
-        stopGridPlay(false); // end → current hour
+        stopGridPlay(false);
         return;
       }
       const item = gridPlayQueue[i++];
+      const dayChange = prevDay != null && item.day !== prevDay;
+      prevDay = item.day;
       gridPlayDay = item.day;
-      setPlayCardDim(item.day);
       selectHour(item.hour, { scrubbing: true, playDay: item.day });
+      updatePlayChart(item.day, item.hour);
+      if (i === 1 || dayChange) pulseSegForHour(item.hour);
     };
     step();
-    gridPlayTimer = setInterval(step, 1000); // ~1 grid hour / second
+    gridPlayTimer = setInterval(step, 1000);
   }
   function bindPlayGrid() {
-    const a = $('playFromNow');
-    const b = $('playFromRise');
-    if (a && !a.dataset.bound) {
-      a.dataset.bound = '1';
-      a.onclick = (ev) => { ev.stopPropagation(); startGridPlay('now'); };
+    const play = $('playFromRise');
+    const stop = $('playStop');
+    if (play && !play.dataset.bound) {
+      play.dataset.bound = '1';
+      play.onclick = (ev) => { ev.stopPropagation(); startGridPlay(); };
     }
-    if (b && !b.dataset.bound) {
-      b.dataset.bound = '1';
-      b.onclick = (ev) => { ev.stopPropagation(); startGridPlay('sunrise'); };
+    if (stop && !stop.dataset.bound) {
+      stop.dataset.bound = '1';
+      stop.onclick = (ev) => { ev.stopPropagation(); stopGridPlay(false); };
     }
   }
 
+  function updatePlayThumbs(day, hour) {
+    const idx = HOURS.indexOf(hour);
+    const pct = idx < 0 ? 0 : ((idx + 0.5) / HOURS.length) * 100;
+    [['todayStrip', 'today'], ['tomStrip', 'tomorrow']].forEach(([sid, d]) => {
+      const strip = $(sid);
+      if (!strip) return;
+      let thumb = strip.querySelector('.play-thumb');
+      if (!thumb) {
+        thumb = document.createElement('div');
+        thumb.className = 'play-thumb';
+        strip.appendChild(thumb);
+      }
+      if (gridPlayActive && day === d) {
+        thumb.style.left = pct + '%';
+        thumb.classList.add('on');
+      } else {
+        thumb.classList.remove('on');
+      }
+    });
+  }
   function selectHour(h, opts) {
     const scrubbing = opts && opts.scrubbing;
+    const playDay = (opts && opts.playDay) || gridPlayDay;
     const changed = state.selectedHour !== h;
     state.selectedHour = h;
     if (!scrubbing) {
@@ -1543,11 +1882,21 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         b.classList.toggle('selected', +b.dataset.hour === h);
       });
     }
-    // Move selection ring without rebuilding strip colours
+    // Selection ring: during play, only the active day's strip
     document.querySelectorAll('.rating-strip .seg').forEach(seg => {
       const sh = seg.dataset.hour != null ? +seg.dataset.hour : null;
-      seg.classList.toggle('selected', sh === h);
+      const parent = seg.parentElement;
+      const isToday = parent && parent.id === 'todayStrip';
+      const isTom = parent && parent.id === 'tomStrip';
+      let on = sh === h;
+      if (gridPlayActive && playDay) {
+        if (playDay === 'today' && !isToday) on = false;
+        if (playDay === 'tomorrow' && !isTom) on = false;
+      }
+      seg.classList.toggle('selected', on);
     });
+    if (gridPlayActive && playDay) updatePlayThumbs(playDay, h);
+    else updatePlayThumbs(null, h);
     updateNowArrowDim(h);
     updateOverrideBadge();
     renderMetrics();
@@ -2580,6 +2929,10 @@ If the main forecast is unavailable, a backup is used and a note appears under t
 
   function renderMetrics() {
     if (!state.data || state.selectedHour == null) return;
+    if (gridPlayActive) {
+      // chart mode — only keep strip selection in sync
+      return;
+    }
     const h = state.selectedHour;
     const tr = t(); // language strings
     // 12h: show 2:00 not 02:00; handle 12 and 0 correctly
@@ -2803,9 +3156,14 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     bindPlayGrid();
     // Place sunrise play control under sunrise hour on the strip
     const riseBtn = $('playFromRise');
+    const stopBtn = $('playStop');
     if (riseBtn) {
       const risePos = Math.max(0, Math.min(1, (riseT - HOUR_LO + 0.5) / HOUR_SPAN));
       riseBtn.style.left = (risePos * 100).toFixed(2) + '%';
+    }
+    if (stopBtn) {
+      const setPos = Math.max(0, Math.min(1, (setT - HOUR_LO + 0.5) / HOUR_SPAN));
+      stopBtn.style.left = (setPos * 100).toFixed(2) + '%';
     }
   }
 
