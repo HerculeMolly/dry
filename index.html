@@ -8,21 +8,18 @@
 <meta name="apple-mobile-web-app-title" content="WashDry">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ffffff">
-<!-- Icons: ONLY cat-hanging for Home Screen + bookmarks. Never sombrero here. Cache-bust v=5. -->
-<link rel="apple-touch-icon" sizes="180x180" href="cat-hanging.png?v=5">
-<link rel="apple-touch-icon" sizes="167x167" href="cat-hanging.png?v=5">
-<link rel="apple-touch-icon" sizes="152x152" href="cat-hanging.png?v=5">
-<link rel="apple-touch-icon" sizes="120x120" href="cat-hanging.png?v=5">
-<link rel="apple-touch-icon" href="cat-hanging.png?v=5">
-<link rel="icon" type="image/png" sizes="192x192" href="cat-hanging.png?v=5">
-<link rel="icon" type="image/png" sizes="48x48" href="cat-hanging.png?v=5">
-<link rel="icon" type="image/png" sizes="32x32" href="cat-hanging.png?v=5">
-<link rel="icon" type="image/png" sizes="16x16" href="cat-hanging.png?v=5">
-<link rel="icon" type="image/png" href="cat-hanging.png?v=5">
-<link rel="shortcut icon" type="image/png" href="cat-hanging.png?v=5">
-<meta property="og:image" content="cat-hanging.png?v=5">
-<meta name="twitter:image" content="cat-hanging.png?v=5">
-<meta name="msapplication-TileImage" content="cat-hanging.png?v=5">
+<!-- Bookmark + Favourites + Home Screen: always hanging-cat (not footer sombrero). Cache-bust v=4 for Safari. -->
+<link rel="apple-touch-icon" sizes="180x180" href="cat-hanging.png?v=4">
+<link rel="apple-touch-icon" sizes="152x152" href="cat-hanging.png?v=4">
+<link rel="apple-touch-icon" sizes="120x120" href="cat-hanging.png?v=4">
+<link rel="apple-touch-icon" href="cat-hanging.png?v=4">
+<link rel="icon" type="image/png" sizes="192x192" href="cat-hanging.png?v=4">
+<link rel="icon" type="image/png" sizes="32x32" href="cat-hanging.png?v=4">
+<link rel="icon" type="image/png" sizes="16x16" href="cat-hanging.png?v=4">
+<link rel="icon" type="image/png" href="cat-hanging.png?v=4">
+<link rel="shortcut icon" type="image/png" href="cat-hanging.png?v=4">
+<meta property="og:image" content="cat-hanging.png?v=4">
+<meta name="msapplication-TileImage" content="cat-hanging.png?v=4">
 <meta name="msapplication-TileColor" content="#ffffff">
 <meta name="application-name" content="WashDry">
 <title>WashDry</title>
@@ -905,19 +902,16 @@
     display: block;
   }
   .play-col .play-unit {
-    font-size: 12px;
-    font-weight: 800;
+    font-size: 10px;
+    font-weight: 600;
     color: var(--muted);
     line-height: 1;
     white-space: nowrap;
-    /* % stays thin on many system fonts at small sizes — fake a heavier stroke */
-    -webkit-text-stroke: 0.35px currentColor;
-    text-shadow: 0.25px 0 0 currentColor, -0.25px 0 0 currentColor;
   }
   .play-col[data-m="temp"] .play-unit { color: #c62828; }
   .play-col[data-m="rain"] .play-unit { color: #1565c0; }
-  .play-col[data-m="hum"] .play-unit { color: #1e88e5; }
-  .play-col[data-m="wind"] .play-unit { color: #424242; }
+  .play-col[data-m="hum"] .play-unit { color: #42a5f5; }
+  .play-col[data-m="wind"] .play-unit { color: #616161; }
   .play-col .play-bars {
     position: relative;
     width: 88%;
@@ -925,24 +919,20 @@
     flex: 1;
     min-height: 140px;
   }
-  /* Number only — rides above bar tip; units live beside the icon.
-     bottom% is set to bar height (bar tip). Without a Y translate the label
-     already sits on the tip; translateY(-100%) was adding a full extra
-     label-height of empty gap. Half that gap ⇒ translateY(-50%). */
+  /* Number only — rides near bar tip; units live beside the icon */
   .play-col .play-val {
     position: absolute;
     left: 50%;
-    transform: translate(-50%, -50%);
+    /* ~10% nearer the bar tip than a full -100% lift */
+    transform: translate(-50%, -90%);
     bottom: 0;
-    font-size: 13px;
+    font-size: 12px; /* ~10% larger than 11px */
     font-weight: 800;
-    line-height: 1;
+    line-height: 1.1;
     white-space: nowrap;
     pointer-events: none;
     z-index: 3;
-    margin: 0;
-    padding: 0;
-    text-shadow: 0 0 3px #fff, 0 0 2px #fff;
+    text-shadow: 0 0 4px #fff, 0 0 2px #fff;
     transition:
       bottom 0.45s cubic-bezier(0.25, 0.1, 0.25, 1),
       opacity 0.2s ease;
@@ -951,31 +941,7 @@
   .play-col[data-m="temp"] .play-val { color: #c62828; }
   .play-col[data-m="rain"] .play-val { color: #1565c0; }
   .play-col[data-m="hum"] .play-val { color: #42a5f5; }
-  .play-col[data-m="wind"] .play-val {
-    color: #212121;
-    display: flex;
-    flex-direction: row;
-    align-items: baseline;
-    justify-content: center;
-    gap: 3px;
-    transform: translate(-50%, -50%);
-  }
-  /* Card proportion: solid wind large, hollow gust ~26/34 */
-  .play-col .play-wind-n {
-    font-size: 13px;
-    font-weight: 800;
-    color: #111;
-    line-height: 1;
-  }
-  .play-col .play-gust-n {
-    font-size: 10px;
-    font-weight: 800;
-    line-height: 1;
-    color: transparent;
-    -webkit-text-stroke: 1px #757575;
-    text-stroke: 1px #757575;
-    letter-spacing: 0.02em;
-  }
+  .play-col[data-m="wind"] .play-val { color: #212121; }
   .play-col .bar {
     position: absolute;
     left: 0;
@@ -1430,7 +1396,7 @@
   <footer>
     <div class="footer-left">
       <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Coffee</a>
-      <span class="app-ver" id="appVer">u24</span>
+      <span class="app-ver" id="appVer">u20</span>
     </div>
     <button id="addHomeHint" type="button" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2;border:none;background:none;padding:2px;cursor:pointer;text-decoration:underline">+Home Screen</button>
     <div style="display:flex;align-items:center;gap:6px">
@@ -1805,7 +1771,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
               <div class="col-ref" style="bottom:50%"><span>20</span></div>
               <div class="bar" id="playBarWind" style="background:#616161"></div>
               <div class="bar gust-outline" id="playBarGust"></div>
-              <div class="play-val" id="playValWind"><span class="play-wind-n" id="playWindNum">—</span><span class="play-gust-n" id="playGustNum"></span></div>
+              <div class="play-val" id="playValWind">—</div>
             </div>
           </div>
           <span class="play-50-lab" id="play50Lab">50</span>
@@ -1899,22 +1865,12 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     setVal($('playValTemp'), tempShow == null ? '—' : String(Math.round(tempShow)), tempH);
     setVal($('playValRain'), rain == null ? '—' : String(Math.round(rain)), rainH);
     setVal($('playValHum'), hum == null ? '—' : String(Math.round(hum)), humH);
-    // Wind graph: solid steady + hollow gust at ALL speeds (cards still hide gust < ~20 mph)
     const vw = $('playValWind');
-    const wn = $('playWindNum');
-    const gn = $('playGustNum');
-    const tip = (windK == null) ? 0 : Math.max(wH, gH > wH ? gH : wH);
-    if (vw) vw.style.bottom = clampH(tip) + '%';
-    if (windK == null) {
-      if (wn) wn.textContent = '—';
-      if (gn) gn.textContent = '';
-    } else {
-      if (wn) wn.textContent = String(Math.round(wind));
-      if (gn) {
-        // Graph always shows gust when data exists; fall back to wind if gust missing
-        const gShow = (gustK != null && !isNaN(gust)) ? Math.round(gust) : Math.round(wind);
-        gn.textContent = String(gShow);
-      }
+    if (windK == null) setVal(vw, '—', 0);
+    else {
+      const tip = Math.max(wH, gH > wH ? gH : wH);
+      const gustMark = (gustK != null && gust > wind + 0.5) ? '↑' : '';
+      setVal(vw, Math.round(wind) + gustMark, tip);
     }
     requestAnimationFrame(layoutPlay50);
   }
