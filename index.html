@@ -8,13 +8,22 @@
 <meta name="apple-mobile-web-app-title" content="WashDry">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ffffff">
-<!-- Bookmark + Home Screen: same hanging-cat logo as header (cache-bust v=3 for Safari) -->
-<link rel="icon" type="image/png" sizes="32x32" href="cat-hanging.png?v=3">
-<link rel="icon" type="image/png" sizes="16x16" href="cat-hanging.png?v=3">
-<link rel="shortcut icon" type="image/png" href="cat-hanging.png?v=3">
-<link rel="apple-touch-icon" sizes="180x180" href="cat-hanging.png?v=3">
-<link rel="apple-touch-icon" href="cat-hanging.png?v=3">
-<meta property="og:image" content="cat-hanging.png">
+<!-- Icons: ONLY cat-hanging for Home Screen + bookmarks. Never sombrero here. Cache-bust v=5. -->
+<link rel="apple-touch-icon" sizes="180x180" href="cat-hanging.png?v=5">
+<link rel="apple-touch-icon" sizes="167x167" href="cat-hanging.png?v=5">
+<link rel="apple-touch-icon" sizes="152x152" href="cat-hanging.png?v=5">
+<link rel="apple-touch-icon" sizes="120x120" href="cat-hanging.png?v=5">
+<link rel="apple-touch-icon" href="cat-hanging.png?v=5">
+<link rel="icon" type="image/png" sizes="192x192" href="cat-hanging.png?v=5">
+<link rel="icon" type="image/png" sizes="48x48" href="cat-hanging.png?v=5">
+<link rel="icon" type="image/png" sizes="32x32" href="cat-hanging.png?v=5">
+<link rel="icon" type="image/png" sizes="16x16" href="cat-hanging.png?v=5">
+<link rel="icon" type="image/png" href="cat-hanging.png?v=5">
+<link rel="shortcut icon" type="image/png" href="cat-hanging.png?v=5">
+<meta property="og:image" content="cat-hanging.png?v=5">
+<meta name="twitter:image" content="cat-hanging.png?v=5">
+<meta name="msapplication-TileImage" content="cat-hanging.png?v=5">
+<meta name="msapplication-TileColor" content="#ffffff">
 <meta name="application-name" content="WashDry">
 <title>WashDry</title>
 <style>
@@ -752,8 +761,9 @@
     margin-top: 8px;
     margin-bottom: 8px;
   }
-  .strip-label-row:last-child {
-    margin-top: 16px;
+  /* Tomorrow summary is after #tomStrip — NOT :last-child (play-grid-row is last) */
+  #tomStrip + .strip-label-row {
+    margin-top: 10px;
     margin-bottom: 2px;
   }
   .strip-label {
@@ -868,22 +878,103 @@
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: flex-end;
+    justify-content: flex-start;
     min-height: 0;
   }
-  .play-col .play-val {
-    font-size: 11px;
-    font-weight: 700;
-    line-height: 1.1;
-    margin-bottom: 3px;
-    color: #455a64;
+  /* Icon + unit row at top of column */
+  .play-col .play-head {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    flex-shrink: 0;
+    margin-bottom: 2px;
+    min-height: 22px;
   }
+  .play-col .play-icon {
+    height: 20px;
+    width: 20px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+  }
+  .play-col .play-icon svg {
+    width: 18px;
+    height: 18px;
+    display: block;
+  }
+  .play-col .play-unit {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+    line-height: 1;
+    white-space: nowrap;
+    /* % stays thin on many system fonts at small sizes — fake a heavier stroke */
+    -webkit-text-stroke: 0.35px currentColor;
+    text-shadow: 0.25px 0 0 currentColor, -0.25px 0 0 currentColor;
+  }
+  .play-col[data-m="temp"] .play-unit { color: #c62828; }
+  .play-col[data-m="rain"] .play-unit { color: #1565c0; }
+  .play-col[data-m="hum"] .play-unit { color: #1e88e5; }
+  .play-col[data-m="wind"] .play-unit { color: #424242; }
   .play-col .play-bars {
     position: relative;
     width: 88%;
     max-width: 48px;
     flex: 1;
-    min-height: 160px;
+    min-height: 140px;
+  }
+  /* Number only — rides above bar tip; units live beside the icon.
+     bottom% is set to bar height (bar tip). Without a Y translate the label
+     already sits on the tip; translateY(-100%) was adding a full extra
+     label-height of empty gap. Half that gap ⇒ translateY(-50%). */
+  .play-col .play-val {
+    position: absolute;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    bottom: 0;
+    font-size: 13px;
+    font-weight: 800;
+    line-height: 1;
+    white-space: nowrap;
+    pointer-events: none;
+    z-index: 3;
+    margin: 0;
+    padding: 0;
+    text-shadow: 0 0 3px #fff, 0 0 2px #fff;
+    transition:
+      bottom 0.45s cubic-bezier(0.25, 0.1, 0.25, 1),
+      opacity 0.2s ease;
+    will-change: bottom;
+  }
+  .play-col[data-m="temp"] .play-val { color: #c62828; }
+  .play-col[data-m="rain"] .play-val { color: #1565c0; }
+  .play-col[data-m="hum"] .play-val { color: #42a5f5; }
+  .play-col[data-m="wind"] .play-val {
+    color: #212121;
+    display: flex;
+    flex-direction: row;
+    align-items: baseline;
+    justify-content: center;
+    gap: 3px;
+    transform: translate(-50%, -50%);
+  }
+  /* Card proportion: solid wind large, hollow gust ~26/34 */
+  .play-col .play-wind-n {
+    font-size: 13px;
+    font-weight: 800;
+    color: #111;
+    line-height: 1;
+  }
+  .play-col .play-gust-n {
+    font-size: 10px;
+    font-weight: 800;
+    line-height: 1;
+    color: transparent;
+    -webkit-text-stroke: 1px #757575;
+    text-stroke: 1px #757575;
+    letter-spacing: 0.02em;
   }
   .play-col .bar {
     position: absolute;
@@ -891,11 +982,14 @@
     right: 0;
     bottom: 0;
     border-radius: 4px 4px 2px 2px;
-    transition: height 0.4s ease, background-color 0.4s ease, bottom 0.4s ease;
+    transition:
+      height 0.45s cubic-bezier(0.25, 0.1, 0.25, 1),
+      background-color 0.45s ease,
+      bottom 0.45s cubic-bezier(0.25, 0.1, 0.25, 1);
   }
   .play-col .bar.gust-outline {
     background: transparent;
-    border: 2px solid #616161;
+    border: 2px solid #757575;
     border-bottom: none;
     border-radius: 4px 4px 0 0;
     box-sizing: border-box;
@@ -1066,6 +1160,8 @@
     flex-shrink: 0;
   }
   .coffee { background: #ffeb3b; color: #333; padding: 4px 8px; border-radius: 6px; text-decoration: none; font-weight: 600; font-size: 11px; }
+  .footer-left { display: flex; align-items: center; gap: 6px; }
+  .app-ver { font-size: 10px; color: var(--muted); font-weight: 500; letter-spacing: 0.02em; }
   .overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.3); z-index: 15; }
   .overlay.show { display: block; }
   @media (min-width: 600px) {
@@ -1332,7 +1428,10 @@
   </div>
 
   <footer>
-    <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Coffee</a>
+    <div class="footer-left">
+      <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Coffee</a>
+      <span class="app-ver" id="appVer">u24</span>
+    </div>
     <button id="addHomeHint" type="button" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2;border:none;background:none;padding:2px;cursor:pointer;text-decoration:underline">+Home Screen</button>
     <div style="display:flex;align-items:center;gap:6px">
       <a id="brandLink" href="https://herculemolly.co.uk" target="_blank" style="color:#1565c0;text-decoration:underline;font-size:11px;text-align:right;line-height:1.25">
@@ -1651,37 +1750,62 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     if (!el) return null;
     if ($('playChart')) return $('playChart');
     const tr = t();
+    // Compact icons: thin-line thermometer (black + red mercury) & card-style umbrella (no drops / ?)
+    const icTemp = `<svg viewBox="0 0 24 24" aria-hidden="true">
+      <path d="M10.5 3.5h3v10.2a3.2 3.2 0 1 1-3 0V3.5z" fill="none" stroke="#111" stroke-width="1.15" stroke-linejoin="round"/>
+      <path d="M11.35 12.2v-4.1h1.3v4.1" fill="#c62828"/>
+      <circle cx="12" cy="16.6" r="2.15" fill="#c62828"/>
+      <circle cx="12" cy="16.6" r="2.15" fill="none" stroke="#111" stroke-width="1.15"/>
+    </svg>`;
+    const icRain = `<svg viewBox="0 0 24 24" aria-hidden="true">
+      <g fill="none" stroke="#1565c0" stroke-width="1.15" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 4.2v1.4"/>
+        <path d="M4.8 12.2C4.8 8.4 7.8 6.2 12 6.2s7.2 2.2 7.2 6"/>
+        <path d="M4.8 12.2q2.2-1.3 4.4 0 2.4-1.3 4.8 0 2.2-1.3 4.4 0"/>
+        <path d="M12 6.2c-1.5 1.6-2.2 3.5-2.3 5.8"/>
+        <path d="M12 6.2c1.5 1.6 2.2 3.5 2.3 5.8"/>
+        <path d="M12 11.5v5.6a1.35 1.35 0 0 1-2.7 0v-.55"/>
+      </g>
+    </svg>`;
+    const icHum = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 16c2-3 4-3 6 0s4 3 6 0 4-3 6 0" fill="none" stroke="#42a5f5" stroke-width="1.8" stroke-linecap="round"/><path d="M4 11c2-3 4-3 6 0s4 3 6 0 4-3 6 0" fill="none" stroke="#90caf9" stroke-width="1.6" stroke-linecap="round"/></svg>`;
+    const icWind = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h11a2.5 2.5 0 1 0-2.5-2.5" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round"/><path d="M3 13h14a3 3 0 1 0-3-3" fill="none" stroke="#424242" stroke-width="2" stroke-linecap="round"/><path d="M3 17h8a2 2 0 1 0-2-2" fill="none" stroke="#616161" stroke-width="2" stroke-linecap="round"/></svg>`;
+    const tempU = state.unitTemp === 'F' ? '°F' : '°C';
+    const speedU = state.unitSpeed === 'mph' ? 'mph' : 'km/h';
     el.innerHTML = `
       <div class="play-chart" id="playChart">
         <div class="play-chart-day" id="playChartDay">${tr.today || 'Today'}</div>
         <div class="play-chart-plot" id="playChartPlot">
           <div class="play-col" data-m="temp">
-            <div class="play-val" id="playValTemp">—</div>
+            <div class="play-head"><div class="play-icon">${icTemp}</div><span class="play-unit" id="playUnitTemp">${tempU}</span></div>
             <div class="play-bars">
               <div class="col-ref" style="bottom:50%"><span>20</span></div>
               <div class="bar" id="playBarTemp"></div>
+              <div class="play-val" id="playValTemp">—</div>
             </div>
           </div>
           <div class="play-col" data-m="rain">
-            <div class="play-val" id="playValRain">—</div>
+            <div class="play-head"><div class="play-icon">${icRain}</div><span class="play-unit" id="playUnitRain">%</span></div>
             <div class="play-bars">
               <div class="col-ref" style="bottom:50%"></div>
               <div class="bar" id="playBarRain" style="background:#1565c0"></div>
+              <div class="play-val" id="playValRain">—</div>
             </div>
           </div>
           <div class="play-col" data-m="hum">
-            <div class="play-val" id="playValHum">—</div>
+            <div class="play-head"><div class="play-icon">${icHum}</div><span class="play-unit" id="playUnitHum">%</span></div>
             <div class="play-bars">
               <div class="col-ref" style="bottom:50%"></div>
               <div class="bar" id="playBarHum" style="background:#64b5f6"></div>
+              <div class="play-val" id="playValHum">—</div>
             </div>
           </div>
           <div class="play-col" data-m="wind">
-            <div class="play-val" id="playValWind">—</div>
+            <div class="play-head"><div class="play-icon">${icWind}</div><span class="play-unit" id="playUnitWind">${speedU}</span></div>
             <div class="play-bars">
               <div class="col-ref" style="bottom:50%"><span>20</span></div>
               <div class="bar" id="playBarWind" style="background:#616161"></div>
               <div class="bar gust-outline" id="playBarGust"></div>
+              <div class="play-val" id="playValWind"><span class="play-wind-n" id="playWindNum">—</span><span class="play-gust-n" id="playGustNum"></span></div>
             </div>
           </div>
           <span class="play-50-lab" id="play50Lab">50</span>
@@ -1735,42 +1859,61 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     const windH = Math.max(0, Math.min(100, (wind / 40) * 100));
     const gustH = Math.max(0, Math.min(100, (gust / 40) * 100));
 
+    // Cap bars/numbers under icon+unit row; 10% closer to icons than prior 84% stop
+    const MAX_BAR = 90;
+    const clampH = (h) => Math.max(0, Math.min(MAX_BAR, h || 0));
+    const tH = clampH(tempH);
+    const rH = clampH(rainH);
+    const hH = clampH(humH);
+    const wH = clampH(windH);
+    const gH = clampH(gustH);
+
+    // Units live beside icons (not on the floating numbers)
+    const uTemp = $('playUnitTemp'); if (uTemp) uTemp.textContent = state.unitTemp === 'F' ? '°F' : '°C';
+    const uWind = $('playUnitWind'); if (uWind) uWind.textContent = state.unitSpeed === 'mph' ? 'mph' : 'km/h';
+
     const bt = $('playBarTemp');
     if (bt) {
-      bt.style.height = tempH + '%';
+      bt.style.height = tH + '%';
       bt.style.background = tempC == null ? '#ccc' : tempBarColor(tempC);
       if (tempC != null && tempC < 0) bt.style.boxShadow = '0 0 0 1px #6a1b9a';
       else if (tempC != null && tempC > 40) bt.style.boxShadow = '0 0 0 1px #6a1b9a';
       else bt.style.boxShadow = '';
     }
-    const br = $('playBarRain'); if (br) br.style.height = rainH + '%';
-    const bh = $('playBarHum'); if (bh) bh.style.height = humH + '%';
-    const bw = $('playBarWind'); if (bw) bw.style.height = windH + '%';
+    const br = $('playBarRain'); if (br) { br.style.height = rH + '%'; br.style.background = '#1565c0'; }
+    const bh = $('playBarHum'); if (bh) { bh.style.height = hH + '%'; bh.style.background = '#64b5f6'; }
+    const bw = $('playBarWind'); if (bw) { bw.style.height = wH + '%'; bw.style.background = '#616161'; }
     const bg = $('playBarGust');
     if (bg) {
-      const top = Math.max(windH, Math.min(100, gustH));
-      bg.style.height = Math.max(0, top - windH) + '%';
-      bg.style.bottom = windH + '%';
+      const top = Math.max(wH, Math.min(MAX_BAR, gH));
+      bg.style.height = Math.max(0, top - wH) + '%';
+      bg.style.bottom = wH + '%';
     }
 
-    const vt = $('playValTemp');
-    if (vt) {
-      if (tempShow == null) vt.textContent = '—';
-      else {
-        const u = state.unitTemp === 'F' ? '°F' : '°C';
-        vt.textContent = Math.round(tempShow) + u;
-        // keep number inside top if very tall bar
-        vt.style.marginBottom = tempH > 92 ? '-2px' : '3px';
-      }
+    // Numbers only — ride near bar tip; same cap keeps them below icon row
+    function setVal(el, text, hPct) {
+      if (!el) return;
+      el.textContent = text;
+      el.style.bottom = clampH(hPct) + '%';
     }
-    const vr = $('playValRain'); if (vr) vr.textContent = rain == null ? '—' : Math.round(rain) + '%';
-    const vh = $('playValHum'); if (vh) vh.textContent = hum == null ? '—' : Math.round(hum) + '%';
+    setVal($('playValTemp'), tempShow == null ? '—' : String(Math.round(tempShow)), tempH);
+    setVal($('playValRain'), rain == null ? '—' : String(Math.round(rain)), rainH);
+    setVal($('playValHum'), hum == null ? '—' : String(Math.round(hum)), humH);
+    // Wind graph: solid steady + hollow gust at ALL speeds (cards still hide gust < ~20 mph)
     const vw = $('playValWind');
-    if (vw) {
-      if (windK == null) vw.textContent = '—';
-      else {
-        const u = state.unitSpeed === 'mph' ? 'mph' : 'km/h';
-        vw.textContent = Math.round(wind) + (gustK != null && gust > wind + 0.5 ? '↑' : '') + ' ' + u;
+    const wn = $('playWindNum');
+    const gn = $('playGustNum');
+    const tip = (windK == null) ? 0 : Math.max(wH, gH > wH ? gH : wH);
+    if (vw) vw.style.bottom = clampH(tip) + '%';
+    if (windK == null) {
+      if (wn) wn.textContent = '—';
+      if (gn) gn.textContent = '';
+    } else {
+      if (wn) wn.textContent = String(Math.round(wind));
+      if (gn) {
+        // Graph always shows gust when data exists; fall back to wind if gust missing
+        const gShow = (gustK != null && !isNaN(gust)) ? Math.round(gust) : Math.round(wind);
+        gn.textContent = String(gShow);
       }
     }
     requestAnimationFrame(layoutPlay50);
