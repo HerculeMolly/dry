@@ -1337,8 +1337,8 @@
     </div>
     <p class="loc-hint" id="locHint">Add a place, or List saved ones (max 6).</p>
     <div class="loc-fields hidden-fields" id="locFields">
-      <p style="font-size:13px;color:var(--muted);margin-bottom:6px">Postcode, city, or lat,lon</p>
-      <input type="text" id="locInput" placeholder="e.g. PE7 1AA, Paris, or 52.57,-0.12">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:6px">Postcode / ZIP, city, or lat,lon</p>
+      <input type="text" id="locInput" placeholder="e.g. PE7 8BP, 90210, Paris, Berlin…">
       <div class="loc-nick-row">
         <input type="text" id="locNick" placeholder="Nickname (optional)" autocomplete="off">
       </div>
@@ -1523,7 +1523,7 @@
   <footer>
     <div class="footer-left">
       <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Coffee</a>
-      <span class="app-ver" id="appVer">u26</span>
+      <span class="app-ver" id="appVer">u27</span>
     </div>
     <button id="addHomeHint" type="button" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2;border:none;background:none;padding:2px;cursor:pointer;text-decoration:underline">+Home Screen</button>
     <div style="display:flex;align-items:center;gap:6px">
@@ -3013,10 +3013,50 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     );
   }
 
+  // Supported regions for higher-quality place / postcode search
+  const GEO_CC = {
+    GB: { codes: 'gb', om: 'GB', label: 'United Kingdom' },
+    US: { codes: 'us', om: 'US', label: 'United States' },
+    FR: { codes: 'fr', om: 'FR', label: 'France' },
+    DE: { codes: 'de', om: 'DE', label: 'Germany' },
+    ES: { codes: 'es', om: 'ES', label: 'Spain' }
+  };
+  const NOM_HEADERS = {
+    'Accept': 'application/json',
+    'User-Agent': 'WashDry/1.0 (outdoor drying forecast; local use)'
+  };
   function formatUkPostcode(raw) {
     const s = String(raw || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    if (s.length < 5) return null;
+    if (s.length < 5 || s.length > 7) return null;
+    if (!/^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/.test(s)) return null;
     return s.slice(0, -3) + ' ' + s.slice(-3);
+  }
+  /** Detect likely country from query shape (postcode / ZIP). */
+  function detectGeoQuery(raw) {
+    const t = String(raw || '').trim();
+    const noSpace = t.replace(/\s+/g, '');
+    // UK: PE7 8BP / SW1A1AA
+    const uk = formatUkPostcode(t);
+    if (uk) return { kind: 'postcode', cc: 'GB', postal: uk, queries: [uk, noSpace] };
+    // US ZIP+4
+    if (/^\d{5}-\d{4}$/.test(t)) {
+      const zip = t.slice(0, 5);
+      return { kind: 'postcode', cc: 'US', postal: zip, queries: [zip, t] };
+    }
+    // Bare 5 digits: US ZIP / FR code postal / DE PLZ / ES CP — ask Nominatim across all four
+    if (/^\d{5}$/.test(t)) {
+      return {
+        kind: 'postcode',
+        cc: null,
+        postal: t,
+        queries: [t],
+        also: ['US', 'FR', 'DE', 'ES']
+      };
+    }
+    // Place name — prefer app language as soft hint, else open world
+    const langCc = { en: null, fr: 'FR', de: 'DE', es: 'ES' };
+    const soft = langCc[state.lang] || null;
+    return { kind: 'place', cc: soft, postal: null, queries: [t] };
   }
   function nominatimToResults(nom) {
     if (!nom || !nom.length) return null;
@@ -3025,16 +3065,18 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         const parts = (n.display_name || '').split(',').map(x => x.trim()).filter(Boolean);
         let name = parts[0] || n.name || '';
         let admin1 = parts.slice(1, 4).join(', ');
-        // Postcode-only hits: fuller label (e.g. PE7 8BP, Hampton Hargate, …)
         if (n.addresstype === 'postcode' || n.type === 'postcode') {
           name = parts.slice(0, 3).join(', ') || name;
           admin1 = parts.slice(3, 5).join(', ');
         }
+        const addr = n.address || {};
+        const cc = (addr.country_code || n.country_code || '').toUpperCase() || null;
+        const country = addr.country || n.country || (cc && GEO_CC[cc] ? GEO_CC[cc].label : '') || '';
         return {
           name,
           admin1,
-          country: 'United Kingdom',
-          country_code: 'GB',
+          country,
+          country_code: cc || '',
           latitude: parseFloat(n.lat),
           longitude: parseFloat(n.lon),
           display: n.display_name || name
@@ -3042,28 +3084,49 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       })
     };
   }
-  async function searchNominatimPostcode(pc) {
-    const headers = {
-      'Accept': 'application/json',
-      'User-Agent': 'WashDry/1.0 (outdoor drying forecast; local use)'
-    };
-    // postalcode= is the reliable path for unit postcodes (Open-Meteo often has none)
+  async function searchNominatimPostal(postal, ccList) {
+    const codes = (ccList || []).map(c => (GEO_CC[c] || {}).codes).filter(Boolean);
+    const countryParam = codes.length ? codes.join(',') : 'gb,us,fr,de,es';
     const urls = [
-      `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=gb&addressdetails=1&postalcode=${encodeURIComponent(pc)}`,
-      `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=gb&addressdetails=1&q=${encodeURIComponent(pc + ', United Kingdom')}`,
-      `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=gb&addressdetails=1&q=${encodeURIComponent(pc)}`
+      `https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=${countryParam}&addressdetails=1&postalcode=${encodeURIComponent(postal)}`,
+      `https://nominatim.openstreetmap.org/search?format=json&limit=6&countrycodes=${countryParam}&addressdetails=1&q=${encodeURIComponent(postal)}`
     ];
     for (const url of urls) {
       try {
-        const res = await fetchWithTimeout(url, { headers }, 8000);
+        const res = await fetchWithTimeout(url, { headers: NOM_HEADERS }, 8000);
         if (!res.ok) continue;
         const data = nominatimToResults(await res.json());
         if (data && data.results && data.results.length) return data;
       } catch (e) {
-        console.warn('Nominatim postcode try failed', e);
+        console.warn('Nominatim postal try failed', e);
       }
     }
     return null;
+  }
+  async function searchNominatimPlace(q, ccList) {
+    const codes = (ccList || []).map(c => (GEO_CC[c] || {}).codes).filter(Boolean);
+    const countryParam = codes.length ? `&countrycodes=${codes.join(',')}` : '';
+    const url = `https://nominatim.openstreetmap.org/search?format=json&limit=6${countryParam}&addressdetails=1&q=${encodeURIComponent(q)}`;
+    try {
+      const res = await fetchWithTimeout(url, { headers: NOM_HEADERS }, 8000);
+      if (!res.ok) return null;
+      return nominatimToResults(await res.json());
+    } catch (e) {
+      console.warn('Nominatim place failed', e);
+      return null;
+    }
+  }
+  function sortResults(results, preferCc) {
+    const pref = (preferCc || '').toUpperCase();
+    const core = new Set(['GB', 'US', 'FR', 'DE', 'ES']);
+    return results.slice().sort((a, b) => {
+      const ac = (a.country_code || '').toUpperCase();
+      const bc = (b.country_code || '').toUpperCase();
+      const ap = pref && ac === pref ? 0 : (core.has(ac) ? 1 : 2);
+      const bp = pref && bc === pref ? 0 : (core.has(bc) ? 1 : 2);
+      if (ap !== bp) return ap - bp;
+      return 0;
+    });
   }
   async function searchLocation(q) {
     if (!q) return;
@@ -3076,27 +3139,29 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       return;
     }
     const raw = q.trim();
-    const noSpace = raw.replace(/\s+/g, '');
-    const isPostcode = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(raw) ||
-      /^[A-Z]{1,2}\d[A-Z\d]?\d[A-Z]{2}$/i.test(noSpace);
-    const pcFmt = isPostcode ? formatUkPostcode(raw) : null;
+    const detected = detectGeoQuery(raw);
+    const preferCc = detected.cc;
+    const ccTry = [];
+    if (detected.cc) ccTry.push(detected.cc);
+    if (detected.also) detected.also.forEach(c => { if (!ccTry.includes(c)) ccTry.push(c); });
 
     setLocHint('Looking up place…');
     try {
       let data = null;
 
-      // UK unit postcodes first via Nominatim (e.g. PE7 8BP)
-      if (pcFmt) {
-        data = await searchNominatimPostcode(pcFmt);
+      // 1) Structured postcode / ZIP via Nominatim (UK, US, FR, DE, ES)
+      if (detected.kind === 'postcode' && detected.postal) {
+        data = await searchNominatimPostal(detected.postal, ccTry.length ? ccTry : ['GB', 'US', 'FR', 'DE', 'ES']);
       }
 
-      // Open-Meteo for place names / fallback
+      // 2) Open-Meteo (strong for city names; weaker for unit postcodes)
       if (!data || !data.results || !data.results.length) {
-        const queries = isPostcode && pcFmt ? [pcFmt, noSpace, raw] : [raw, noSpace];
+        const queries = detected.queries && detected.queries.length ? detected.queries : [raw];
         for (const qq of queries) {
           let searchUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(qq)}&count=8&language=en&format=json`;
-          if (isPostcode || (!qq.includes(',') && !/^\d/.test(qq))) {
-            searchUrl += `&countryCode=GB`;
+          // Only bias country when we are confident (UK postcode, US ZIP, etc.)
+          if (preferCc && GEO_CC[preferCc] && detected.kind === 'postcode') {
+            searchUrl += `&countryCode=${GEO_CC[preferCc].om}`;
           }
           const res = await fetchWithTimeout(searchUrl, {}, 8000);
           if (!res.ok) continue;
@@ -3105,31 +3170,17 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         }
       }
 
-      // Nominatim free-text last resort
+      // 3) Nominatim free-text — country-biased when known, else GB+US+FR+DE+ES
       if (!data || !data.results || !data.results.length) {
-        try {
-          const headers = {
-            'Accept': 'application/json',
-            'User-Agent': 'WashDry/1.0 (outdoor drying forecast; local use)'
-          };
-          const nomQ = pcFmt || raw;
-          const nomUrl = `https://nominatim.openstreetmap.org/search?format=json&limit=5&countrycodes=gb&addressdetails=1&q=${encodeURIComponent(nomQ)}`;
-          const nomRes = await fetchWithTimeout(nomUrl, { headers }, 8000);
-          if (nomRes.ok) data = nominatimToResults(await nomRes.json());
-        } catch (nomErr) {
-          console.warn('Nominatim failed', nomErr);
-        }
+        const list = ccTry.length ? ccTry : ['GB', 'US', 'FR', 'DE', 'ES'];
+        data = await searchNominatimPlace(raw, list);
       }
 
       if (!data || !data.results || !data.results.length) {
-        setLocHint('Place not found. Try postcode, town, or lat,lon.');
+        setLocHint('Place not found. Try postcode/ZIP, town, or lat,lon.');
         return;
       }
-      const results = data.results.slice().sort((a,b) => {
-        const aUK = (a.country_code === 'GB') ? 0 : 1;
-        const bUK = (b.country_code === 'GB') ? 0 : 1;
-        return aUK - bUK;
-      });
+      const results = sortResults(data.results, preferCc);
       if (results.length === 1) {
         const r = results[0];
         const label = r.display || `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}${r.country ? ', ' + r.country : ''}`;
@@ -3139,7 +3190,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         const box = $('locResults');
         if (!box) return;
         box.innerHTML = results.map(r => {
-          const label = r.display || `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}, ${r.country || ''}`;
+          const label = r.display || `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}${r.country ? ', ' + r.country : ''}`;
           const safe = label.replace(/"/g, '&quot;');
           return `<button type="button" style="width:100%;text-align:left;margin:4px 0;height:auto;padding:8px;border-radius:8px;border:1px solid #ddd;background:#f9f9f9" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${safe}">${label}</button>`;
         }).join('');
