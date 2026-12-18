@@ -1523,7 +1523,7 @@
   <footer>
     <div class="footer-left">
       <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Coffee</a>
-      <span class="app-ver" id="appVer">u27</span>
+      <span class="app-ver" id="appVer">u28</span>
     </div>
     <button id="addHomeHint" type="button" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2;border:none;background:none;padding:2px;cursor:pointer;text-decoration:underline">+Home Screen</button>
     <div style="display:flex;align-items:center;gap:6px">
@@ -2940,17 +2940,67 @@ If the main forecast is unavailable, a backup is used and a note appears under t
   }
   if ($('locAddBtn')) $('locAddBtn').onclick = () => setLocMode(state.locMode === 'add' ? null : 'add');
   if ($('locListBtn')) $('locListBtn').onclick = () => setLocMode(state.locMode === 'list' ? null : 'list');
-  if ($('locSaveBtn')) $('locSaveBtn').onclick = () => {
-    if (state.locMode === 'add' || state.locEditId) saveCurrentDraft();
-    else if (state.draftLat != null) saveCurrentDraft();
-    else searchLocation(($('locInput') && $('locInput').value || '').trim());
+  if ($('locSaveBtn')) $('locSaveBtn').onclick = async () => {
+    // If we already have coords (picked result / GPS), save. Otherwise search first — same as typing a place then Save.
+    if (state.draftLat != null && state.draftLon != null) {
+      saveCurrentDraft();
+      return;
+    }
+    if (state.locEditId && getPlaceById(state.locEditId) && !($('locInput') && $('locInput').value.trim())) {
+      saveCurrentDraft();
+      return;
+    }
+    const q = ($('locInput') && $('locInput').value || '').trim();
+    if (!q) {
+      setLocHint('Type a place, postcode/ZIP, or use GPS, then Save.');
+      return;
+    }
+    await searchLocation(q);
+    // If search resolved a single place into the draft, save it
+    if (state.draftLat != null && state.draftLon != null) {
+      const box = $('locResults');
+      const multi = box && box.querySelectorAll('button').length > 0;
+      if (!multi) saveCurrentDraft();
+      else setLocHint('Pick a result from the list, then Save.');
+    }
   };
   if ($('locEditBtn')) $('locEditBtn').onclick = () => {
     state.locEditFromList = !state.locEditFromList;
     setLocMode('list');
   };
   if ($('locNick')) $('locNick').oninput = updateSaveReady;
-  if ($('locInput')) $('locInput').oninput = updateSaveReady;
+  // Live place search while typing (MyWeather-style) — not a hard-coded place list
+  let locSearchTimer = null;
+  if ($('locInput')) {
+    $('locInput').oninput = () => {
+      updateSaveReady();
+      // Clear stale coords if the user edits the text after a pick
+      const inp = $('locInput');
+      if (inp && state.draftName && inp.value.trim() !== state.draftName) {
+        state.draftLat = null;
+        state.draftLon = null;
+        delete inp.dataset.lat;
+        delete inp.dataset.lon;
+      }
+      if (locSearchTimer) clearTimeout(locSearchTimer);
+      const q = (inp && inp.value || '').trim();
+      if (q.length < 2) {
+        const box = $('locResults');
+        if (box) box.innerHTML = '';
+        return;
+      }
+      locSearchTimer = setTimeout(() => {
+        if (state.locMode !== 'add') setLocMode('add');
+        searchLocation(q);
+      }, 450);
+    };
+    $('locInput').onkeydown = e => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        searchLocation($('locInput').value.trim());
+      }
+    };
+  }
   if ($('quickLocCancel')) $('quickLocCancel').onclick = closeQuickLoc;
   if ($('quickLoc')) $('quickLoc').addEventListener('click', (e) => {
     if (e.target.id === 'quickLoc') closeQuickLoc();
@@ -2958,9 +3008,6 @@ If the main forecast is unavailable, a backup is used and a note appears under t
   bindLocLongPress();
 
   if ($('geoBtn')) $('geoBtn').onclick = () => getGeo();
-  if ($('locInput')) $('locInput').onkeydown = e => {
-    if (e.key === 'Enter') searchLocation($('locInput').value.trim());
-  };
   $('btnRefresh').onclick = () => { if (state.lat != null) fetchWeather(); };
   // Browsers cannot add to Home Screen automatically – show a short how-to
   $('addHomeHint').onclick = () => {
