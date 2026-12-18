@@ -1523,7 +1523,7 @@
   <footer>
     <div class="footer-left">
       <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Coffee</a>
-      <span class="app-ver" id="appVer">u28</span>
+      <span class="app-ver" id="appVer">u29</span>
     </div>
     <button id="addHomeHint" type="button" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2;border:none;background:none;padding:2px;cursor:pointer;text-decoration:underline">+Home Screen</button>
     <div style="display:flex;align-items:center;gap:6px">
@@ -2627,17 +2627,33 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     const box = $('locResults');
     if (box) box.innerHTML = '';
   }
-  function setDraftFromCoords(lat, lon, name) {
+  function setDraftFromCoords(lat, lon, name, opts) {
     state.draftLat = +lat;
     state.draftLon = +lon;
     state.draftName = name || '';
     const inp = $('locInput');
     if (inp) {
-      inp.value = name || (lat + ', ' + lon);
+      // fillInput:false during live typing so suggestions never replace the box
+      if (!opts || opts.fillInput !== false) {
+        inp.value = name || (lat + ', ' + lon);
+      }
       inp.dataset.lat = String(lat);
       inp.dataset.lon = String(lon);
     }
     updateSaveReady();
+  }
+  /** Incomplete UK postcode while typing — wait (avoids PE7 → foreign place). */
+  function isIncompleteUkPostcode(raw) {
+    const u = String(raw || '').toUpperCase().trim();
+    if (!u) return false;
+    if (typeof formatUkPostcode === 'function' && formatUkPostcode(u)) return false;
+    if (/^[A-Z]{1,2}$/.test(u)) return true;
+    if (/^[A-Z]{1,2}\d$/.test(u)) return true;
+    if (/^[A-Z]{1,2}\d[A-Z]?$/.test(u)) return true;
+    if (/^[A-Z]{1,2}\d[A-Z]?\s$/.test(u)) return true;
+    if (/^[A-Z]{1,2}\d[A-Z]?\s?\d$/.test(u)) return true;
+    if (/^[A-Z]{1,2}\d[A-Z]?\s?\d[A-Z]$/.test(u)) return true;
+    return false;
   }
   function updateSaveReady() {
     const save = $('locSaveBtn');
@@ -2991,13 +3007,13 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       }
       locSearchTimer = setTimeout(() => {
         if (state.locMode !== 'add') setLocMode('add');
-        searchLocation(q);
+        searchLocation(q, { live: true });
       }, 450);
     };
     $('locInput').onkeydown = e => {
       if (e.key === 'Enter') {
         e.preventDefault();
-        searchLocation($('locInput').value.trim());
+        searchLocation($('locInput').value.trim(), { live: false });
       }
     };
   }
@@ -3175,17 +3191,25 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       return 0;
     });
   }
-  async function searchLocation(q) {
+  async function searchLocation(q, opts) {
     if (!q) return;
+    const live = !!(opts && opts.live);
     if (state.locMode !== 'add') setLocMode('add');
     // lat,lon?
     const m = q.match(/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/);
     if (m) {
-      setDraftFromCoords(parseFloat(m[1]), parseFloat(m[2]), q);
+      setDraftFromCoords(parseFloat(m[1]), parseFloat(m[2]), q, { fillInput: !live });
       setLocHint('Coordinates ready — optional nick, then Save');
       return;
     }
     const raw = q.trim();
+    // While typing a UK postcode, wait until it looks complete
+    if (live && isIncompleteUkPostcode(raw)) {
+      const box = $('locResults');
+      if (box) box.innerHTML = '';
+      setLocHint('Keep typing the postcode…');
+      return;
+    }
     const detected = detectGeoQuery(raw);
     const preferCc = detected.cc;
     const ccTry = [];
@@ -3206,7 +3230,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         const queries = detected.queries && detected.queries.length ? detected.queries : [raw];
         for (const qq of queries) {
           let searchUrl = `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(qq)}&count=8&language=en&format=json`;
-          // Only bias country when we are confident (UK postcode, US ZIP, etc.)
+          // Only bias country when we are confident (complete postcode / ZIP)
           if (preferCc && GEO_CC[preferCc] && detected.kind === 'postcode') {
             searchUrl += `&countryCode=${GEO_CC[preferCc].om}`;
           }
@@ -3224,17 +3248,36 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       }
 
       if (!data || !data.results || !data.results.length) {
-        setLocHint('Place not found. Try postcode/ZIP, town, or lat,lon.');
+        setLocHint(live ? 'No suggestions yet — keep typing or press Enter' : 'Place not found. Try postcode/ZIP, town, or lat,lon.');
         return;
       }
       const results = sortResults(data.results, preferCc);
+      const box = $('locResults');
+
+      // Live typing: suggestions only — never replace the input (stops PE7 → French town)
+      if (live) {
+        if (!box) return;
+        box.innerHTML = results.slice(0, 6).map(r => {
+          const label = r.display || `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}${r.country ? ', ' + r.country : ''}`;
+          const safe = label.replace(/"/g, '&quot;');
+          return `<button type="button" style="width:100%;text-align:left;margin:4px 0;height:auto;padding:8px;border-radius:8px;border:1px solid #ddd;background:#f9f9f9" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${safe}">${label}</button>`;
+        }).join('');
+        box.querySelectorAll('button').forEach(b => b.onclick = () => {
+          setDraftFromCoords(+b.dataset.lat, +b.dataset.lon, b.dataset.name, { fillInput: true });
+          box.innerHTML = '';
+          setLocHint('Place selected — optional nick, then Save');
+        });
+        setLocHint(results.length === 1 ? 'Tap the suggestion or keep typing' : 'Pick a result or keep typing');
+        return;
+      }
+
       if (results.length === 1) {
         const r = results[0];
         const label = r.display || `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}${r.country ? ', ' + r.country : ''}`;
-        setDraftFromCoords(r.latitude, r.longitude, label);
+        setDraftFromCoords(r.latitude, r.longitude, label, { fillInput: true });
+        if (box) box.innerHTML = '';
         setLocHint('Place found — optional nick, then Save');
       } else {
-        const box = $('locResults');
         if (!box) return;
         box.innerHTML = results.map(r => {
           const label = r.display || `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}${r.country ? ', ' + r.country : ''}`;
@@ -3242,7 +3285,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
           return `<button type="button" style="width:100%;text-align:left;margin:4px 0;height:auto;padding:8px;border-radius:8px;border:1px solid #ddd;background:#f9f9f9" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${safe}">${label}</button>`;
         }).join('');
         box.querySelectorAll('button').forEach(b => b.onclick = () => {
-          setDraftFromCoords(+b.dataset.lat, +b.dataset.lon, b.dataset.name);
+          setDraftFromCoords(+b.dataset.lat, +b.dataset.lon, b.dataset.name, { fillInput: true });
           box.innerHTML = '';
           setLocHint('Place selected — optional nick, then Save');
         });
