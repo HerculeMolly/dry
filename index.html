@@ -67,12 +67,83 @@
   .loc-name {
     flex: 1;
     font-size: 13px;
-    color: var(--muted);
+    font-weight: 600;
+    color: var(--text);
     text-align: center;
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
     min-width: 0;
+    padding: 4px 8px;
+    border-radius: 8px;
+    border: 2px solid var(--sel);
+    background: #e3f2fd;
+    cursor: pointer;
+    -webkit-user-select: none;
+    user-select: none;
+    -webkit-touch-callout: none;
+    touch-action: manipulation;
+  }
+  .loc-name:active { transform: scale(0.98); }
+  .loc-mode-row {
+    display: flex; gap: 6px; margin-bottom: 8px;
+  }
+  .loc-mode-row button {
+    flex: 1; height: 36px; border-radius: 8px; border: 1px solid var(--border);
+    background: #f5f5f5; font-size: 13px; font-weight: 600; cursor: pointer;
+  }
+  .loc-mode-row button.mode-on {
+    background: #e3f2fd; border-color: var(--sel); color: var(--sel);
+  }
+  .loc-mode-row button.ready {
+    background: var(--sel); color: #fff; border-color: var(--sel);
+  }
+  .loc-fields.hidden-fields { display: none; }
+  .loc-nick-row { display: flex; gap: 6px; margin-bottom: 6px; }
+  .loc-nick-row input {
+    flex: 1; height: 40px; border-radius: 10px; border: 1px solid var(--border);
+    padding: 0 12px; font-size: 15px;
+  }
+  .loc-hint {
+    font-size: 12px; color: var(--muted); margin: 4px 0 8px; min-height: 16px; line-height: 1.3;
+  }
+  .loc-list-wrap { display: none; margin-top: 6px; max-height: 42vh; overflow-y: auto; }
+  .loc-list-wrap.open { display: block; }
+  .place-list { list-style: none; margin: 0; padding: 0; }
+  .place-list li {
+    display: flex; align-items: center; gap: 6px;
+    padding: 10px 8px; border-bottom: 1px solid var(--border);
+    font-size: 14px; cursor: pointer;
+  }
+  .place-list li:active { background: #f0f4f8; }
+  .place-list li .nick { color: var(--sel); font-weight: 700; margin-right: 4px; }
+  .place-list li .pname { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .place-list li .pin-btn, .place-list li .del-btn {
+    flex-shrink: 0; border: 1px solid var(--border); background: #f5f5f5;
+    border-radius: 6px; padding: 4px 8px; font-size: 11px; font-weight: 600; cursor: pointer;
+  }
+  .place-list li .pin-btn.on { background: #fff8e1; border-color: #f9a825; color: #f57f17; }
+  .place-list li.pinned { border-left: 3px solid #f9a825; }
+  .quick-loc {
+    display: none; position: fixed; inset: 0; z-index: 40;
+    background: rgba(0,0,0,0.35); align-items: flex-end; justify-content: center;
+  }
+  .quick-loc.show { display: flex; }
+  .quick-loc-card {
+    width: 100%; max-width: 480px; background: #fff; border-radius: 16px 16px 0 0;
+    padding: 14px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    max-height: 55vh; overflow-y: auto;
+  }
+  .quick-loc-card h3 { font-size: 16px; margin-bottom: 4px; }
+  .quick-loc-card .ql-sub { font-size: 12px; color: var(--muted); margin-bottom: 10px; }
+  .quick-loc-card ul { list-style: none; margin: 0; padding: 0; }
+  .quick-loc-card li {
+    padding: 12px 8px; border-bottom: 1px solid var(--border); font-size: 15px; cursor: pointer;
+  }
+  .quick-loc-card li .nick { color: var(--sel); font-weight: 700; margin-right: 6px; }
+  .quick-loc-card .ql-cancel {
+    width: 100%; margin-top: 10px; height: 40px; border-radius: 10px;
+    border: 1px solid var(--border); background: #f5f5f5; font-weight: 600; cursor: pointer;
   }
   .rating-dots { display: flex; gap: 0; flex-shrink: 0; }
   .rating-dots span {
@@ -1258,11 +1329,33 @@
 
   <div class="expander" id="expLoc">
     <h3>📍 Location</h3>
-    <p style="font-size:13px;color:var(--muted);margin-bottom:8px">Enter UK postcode, city, or lat,lon</p>
-    <input type="text" id="locInput" placeholder="e.g. PE7 1AA, Paris, or 52.57,-0.12">
-    <button class="primary" id="setLocBtn">Set Location</button>
-    <button id="geoBtn">Use my location</button>
-    <div id="locResults" style="margin-top:8px;font-size:14px"></div>
+    <div class="loc-mode-row">
+      <button type="button" id="locAddBtn">Add</button>
+      <button type="button" id="locListBtn">List</button>
+      <button type="button" id="locSaveBtn" class="primary">Save</button>
+      <button type="button" id="locEditBtn" hidden>Edit</button>
+    </div>
+    <p class="loc-hint" id="locHint">Add a place, or List saved ones (max 6).</p>
+    <div class="loc-fields hidden-fields" id="locFields">
+      <p style="font-size:13px;color:var(--muted);margin-bottom:6px">Postcode, city, or lat,lon</p>
+      <input type="text" id="locInput" placeholder="e.g. PE7 1AA, Paris, or 52.57,-0.12">
+      <div class="loc-nick-row">
+        <input type="text" id="locNick" placeholder="Nickname (optional)" autocomplete="off">
+      </div>
+      <button id="geoBtn">Use my location</button>
+      <div id="locResults" style="margin-top:8px;font-size:14px"></div>
+    </div>
+    <div class="loc-list-wrap" id="locListWrap">
+      <ul class="place-list" id="placeList"></ul>
+    </div>
+  </div>
+  <div class="quick-loc" id="quickLoc" aria-hidden="true">
+    <div class="quick-loc-card">
+      <h3>Saved places</h3>
+      <p class="ql-sub">Tap a place to use it on the main screen.</p>
+      <ul id="quickLocList"></ul>
+      <button type="button" class="ql-cancel" id="quickLocCancel">Cancel</button>
+    </div>
   </div>
 
   <div class="expander" id="expSet">
@@ -1430,7 +1523,7 @@
   <footer>
     <div class="footer-left">
       <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Coffee</a>
-      <span class="app-ver" id="appVer">u24</span>
+      <span class="app-ver" id="appVer">u25</span>
     </div>
     <button id="addHomeHint" type="button" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2;border:none;background:none;padding:2px;cursor:pointer;text-decoration:underline">+Home Screen</button>
     <div style="display:flex;align-items:center;gap:6px">
@@ -1445,7 +1538,7 @@
 (function(){
   // State
   const state = {
-    lat: null, lon: null, place: '',
+    lat: null, lon: null, place: '', nick: '',
     unitTemp: 'C', unitSpeed: 'mph', lang: 'en',
     hour12: true,
     yard: 0,
@@ -1454,6 +1547,14 @@
     // These scale the physics (S, ΔT, s), not the final rating number
     sun:  { morning: 0, midday: 0, afternoon: 0 },
     wind: { morning: 0, midday: 0, afternoon: 0 },
+    // Saved places (max 6) — each carries its own yard / sun / wind
+    places: [],
+    activePlaceId: null,
+    placePinId: null,
+    locMode: null, // add | list | edit | null
+    locEditFromList: false,
+    locEditId: null,
+    draftLat: null, draftLon: null, draftName: '',
     showKey: true, // first-run / settings toggle for metric key overlay
     guideSeen: false, // after first Guide open, ? goes muted
     selectedHour: null,
@@ -1463,6 +1564,7 @@
     loading: false,
     error: null
   };
+  const MAX_PLACES = 6;
 
   const HOURS = [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]; // 05–21 band
   const HOUR_LO = HOURS[0];
@@ -2139,6 +2241,8 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     ['btnLoc','btnSet','btnInfo'].forEach(id => $(id).classList.remove('active'));
     overlay.classList.remove('show');
     closePhysics(); // Physics always closes with the Guide expander
+    if (typeof closeQuickLoc === 'function') closeQuickLoc();
+    if (typeof setLocMode === 'function' && state.locMode) setLocMode(null);
   }
   function setPhysicsOpen(wantOpen, scrollMode) {
     const body = $('physicsBody');
@@ -2232,10 +2336,10 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     if (locTitle) locTitle.textContent = tr.setLocTitle;
     const locHint = document.querySelector('#expLoc p');
     if (locHint) locHint.textContent = tr.locHint;
-    const setBtn = $('setLocBtn');
-    if (setBtn) setBtn.textContent = tr.setLoc;
     const geoBtn = $('geoBtn');
     if (geoBtn) geoBtn.textContent = tr.useMy;
+    const locHintEl = $('locHint');
+    if (locHintEl && state.locMode == null) locHintEl.textContent = 'Add a place, or List saved ones (max 6).';
     const setTitle = document.querySelector('#expSet h3');
     if (setTitle) setTitle.textContent = tr.settings;
     const infoTitle = document.querySelector('#expInfo h3');
@@ -2291,13 +2395,10 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       const keys = [tr.keyTemp || en.keyTemp, tr.keyRain || en.keyRain, tr.keyHum || en.keyHum, tr.keyWind || en.keyWind];
       spans.forEach((sp, i) => { if (keys[i]) sp.innerHTML = keys[i]; });
     });
-    if (!state.place) {
-      const ln = $('locName');
-      if (ln) ln.textContent = tr.setLocation;
-    } else if (state.place === 'Current location' || Object.values(i18n).some(x => x.currentLoc === state.place)) {
+    if (state.place === 'Current location' || Object.values(i18n).some(x => x.currentLoc === state.place)) {
       state.place = tr.currentLoc;
-      $('locName').textContent = state.place;
     }
+    if (typeof updateLocLabel === 'function') updateLocLabel();
     // Refresh timestamp month in the new language
     if (state.fetchedAt) {
       const ts = new Date(state.fetchedAt);
@@ -2321,9 +2422,9 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     if (state.selectedHour != null) selectHour(state.selectedHour);
     saveSettings();
   });
-  $('yardMinus').onclick = () => { state.yard = -1; updateYardUI(); renderMetrics(); renderBars(); saveSettings(); };
-  $('yardZero').onclick  = () => { state.yard = 0;  updateYardUI(); renderMetrics(); renderBars(); saveSettings(); };
-  $('yardPlus').onclick  = () => { state.yard = 1;  updateYardUI(); renderMetrics(); renderBars(); saveSettings(); };
+  $('yardMinus').onclick = () => { state.yard = -1; updateYardUI(); renderMetrics(); renderBars(); syncActivePlaceOverrides(); saveSettings(); };
+  $('yardZero').onclick  = () => { state.yard = 0;  updateYardUI(); renderMetrics(); renderBars(); syncActivePlaceOverrides(); saveSettings(); };
+  $('yardPlus').onclick  = () => { state.yard = 1;  updateYardUI(); renderMetrics(); renderBars(); syncActivePlaceOverrides(); saveSettings(); };
   function updateKeyToggleUI() {
     const on = state.showKey !== false;
     const a = $('showKeyToggle'), b = $('hideKeyToggle');
@@ -2396,6 +2497,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     updateOverrideBadge();
     renderMetrics();
     renderBars();
+    syncActivePlaceOverrides();
     saveSettings();
   }
   function updateSunWindUI() {
@@ -2418,10 +2520,447 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     };
   });
 
-  // Location
-  $('setLocBtn').onclick = () => searchLocation($('locInput').value.trim());
-  $('geoBtn').onclick = () => getGeo();
-  $('locInput').onkeydown = e => { if (e.key === 'Enter') searchLocation($('locInput').value.trim()); };
+  // ── Saved places (max 6) + location expander ─────────────────
+  function uid() {
+    return 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+  }
+  function defaultOverrides() {
+    return {
+      yard: 0,
+      sun: { morning: 0, midday: 0, afternoon: 0 },
+      wind: { morning: 0, midday: 0, afternoon: 0 }
+    };
+  }
+  function cloneOverrides(src) {
+    const d = defaultOverrides();
+    if (!src) return d;
+    return {
+      yard: src.yard != null ? src.yard : 0,
+      sun: {
+        morning: (src.sun && src.sun.morning) || 0,
+        midday: (src.sun && src.sun.midday) || 0,
+        afternoon: (src.sun && src.sun.afternoon) || 0
+      },
+      wind: {
+        morning: (src.wind && src.wind.morning) || 0,
+        midday: (src.wind && src.wind.midday) || 0,
+        afternoon: (src.wind && src.wind.afternoon) || 0
+      }
+    };
+  }
+  function samePlace(a, b) {
+    if (!a || !b || a.lat == null || b.lat == null) return false;
+    return Math.abs(+a.lat - +b.lat) <= 0.01 && Math.abs(+b.lon - +a.lon) <= 0.01;
+  }
+  function orderedPlaces() {
+    const list = (state.places || []).slice();
+    const pin = state.placePinId && list.find(p => p.id === state.placePinId);
+    if (!pin) return list;
+    return [pin].concat(list.filter(p => p.id !== pin.id));
+  }
+  function getActivePlace() {
+    return (state.places || []).find(p => p.id === state.activePlaceId) || null;
+  }
+  function locDisplayName(p) {
+    if (!p) return t().setLocation || 'Set location';
+    if (p.nick) return p.nick;
+    return p.name || p.place || t().setLocation || 'Set location';
+  }
+  function updateLocLabel() {
+    const el = $('locName');
+    if (!el) return;
+    if (state.lat == null) {
+      el.textContent = t().setLocation || 'Set location';
+      return;
+    }
+    const ap = getActivePlace();
+    if (ap) el.textContent = locDisplayName(ap);
+    else if (state.nick) el.textContent = state.nick;
+    else el.textContent = state.place || t().setLocation || 'Set location';
+  }
+  function syncActivePlaceOverrides() {
+    const p = getActivePlace();
+    if (!p) return;
+    p.yard = state.yard;
+    p.sun = {
+      morning: (state.sun && state.sun.morning) || 0,
+      midday: (state.sun && state.sun.midday) || 0,
+      afternoon: (state.sun && state.sun.afternoon) || 0
+    };
+    p.wind = {
+      morning: (state.wind && state.wind.morning) || 0,
+      midday: (state.wind && state.wind.midday) || 0,
+      afternoon: (state.wind && state.wind.afternoon) || 0
+    };
+  }
+  function applyPlace(p, opts) {
+    if (!p || p.lat == null) return;
+    const o = cloneOverrides(p);
+    state.activePlaceId = p.id;
+    state.lat = +p.lat;
+    state.lon = +p.lon;
+    state.place = p.name || '';
+    state.nick = p.nick || '';
+    state.yard = o.yard;
+    state.sun = o.sun;
+    state.wind = o.wind;
+    updateLocLabel();
+    updateYardUI();
+    updateSunWindUI();
+    updateOverrideBadge();
+    saveSettings();
+    if (!opts || opts.fetch !== false) fetchWeather();
+  }
+  function setLocHint(text) {
+    const el = $('locHint');
+    if (el) el.textContent = text || '';
+  }
+  function clearLocDraft() {
+    state.draftLat = null;
+    state.draftLon = null;
+    state.draftName = '';
+    state.locEditId = null;
+    const inp = $('locInput');
+    const nick = $('locNick');
+    if (inp) { inp.value = ''; delete inp.dataset.lat; delete inp.dataset.lon; }
+    if (nick) nick.value = '';
+    const box = $('locResults');
+    if (box) box.innerHTML = '';
+  }
+  function setDraftFromCoords(lat, lon, name) {
+    state.draftLat = +lat;
+    state.draftLon = +lon;
+    state.draftName = name || '';
+    const inp = $('locInput');
+    if (inp) {
+      inp.value = name || (lat + ', ' + lon);
+      inp.dataset.lat = String(lat);
+      inp.dataset.lon = String(lon);
+    }
+    updateSaveReady();
+  }
+  function updateSaveReady() {
+    const save = $('locSaveBtn');
+    if (!save || save.hidden) return;
+    const has = state.draftLat != null || (state.locEditId && getPlaceById(state.locEditId));
+    const inp = $('locInput');
+    const filled = !!(inp && inp.value.trim()) || state.draftLat != null;
+    save.classList.toggle('ready', !!(filled || state.locEditId));
+    save.classList.toggle('mode-on', !!(filled || state.locEditId));
+  }
+  function getPlaceById(id) {
+    return (state.places || []).find(p => p.id === id) || null;
+  }
+  function setLocMode(mode) {
+    state.locMode = mode;
+    const add = $('locAddBtn');
+    const list = $('locListBtn');
+    const save = $('locSaveBtn');
+    const edit = $('locEditBtn');
+    const fields = $('locFields');
+    const wrap = $('locListWrap');
+    [add, list, save, edit].forEach(b => { if (b) b.classList.remove('mode-on', 'ready'); });
+    if (!mode) {
+      if (fields) fields.classList.add('hidden-fields');
+      if (wrap) wrap.classList.remove('open');
+      if (save) { save.hidden = false; save.textContent = 'Save'; }
+      if (edit) { edit.hidden = true; }
+      state.locEditFromList = false;
+      clearLocDraft();
+      setLocHint('Add a place, or List saved ones (max 6).');
+      return;
+    }
+    if (mode === 'add') {
+      state.locEditFromList = false;
+      state.locEditId = null;
+      clearLocDraft();
+      if (fields) fields.classList.remove('hidden-fields');
+      if (wrap) wrap.classList.remove('open');
+      if (add) add.classList.add('mode-on');
+      if (save) { save.hidden = false; save.textContent = 'Save'; }
+      if (edit) edit.hidden = true;
+      setLocHint('Search a place, optional nick, then Save. Max 6.');
+      updateSaveReady();
+      setTimeout(() => { const i = $('locInput'); if (i) i.focus(); }, 50);
+    } else if (mode === 'list') {
+      if (fields) fields.classList.add('hidden-fields');
+      if (wrap) wrap.classList.add('open');
+      if (list) list.classList.add('mode-on');
+      if (save) save.hidden = true;
+      if (edit) {
+        edit.hidden = false;
+        edit.classList.toggle('mode-on', !!state.locEditFromList);
+      }
+      setLocHint(state.locEditFromList
+        ? 'Edit on — pick a row to change'
+        : 'Pick a place to use · or press Edit to change one');
+      renderPlaceList();
+    } else if (mode === 'edit') {
+      // edit is a flag on list mode
+      state.locMode = 'list';
+      state.locEditFromList = !state.locEditFromList;
+      setLocMode('list');
+    }
+  }
+  function renderPlaceList() {
+    const ul = $('placeList');
+    if (!ul) return;
+    ul.innerHTML = '';
+    const rows = orderedPlaces();
+    if (!rows.length) {
+      const li = document.createElement('li');
+      li.style.color = 'var(--muted)';
+      li.textContent = 'No saved places yet.';
+      ul.appendChild(li);
+      return;
+    }
+    rows.forEach(p => {
+      const li = document.createElement('li');
+      if (p.id === state.placePinId) li.classList.add('pinned');
+      const nick = p.nick ? `<span class="nick">${escapeHtml(p.nick)}</span>` : '';
+      li.innerHTML =
+        `<span class="pname">${nick}${escapeHtml(p.name || '')}</span>` +
+        `<button type="button" class="pin-btn${p.id === state.placePinId ? ' on' : ''}" data-id="${p.id}">Pin</button>` +
+        `<button type="button" class="del-btn" data-id="${p.id}">Remove</button>`;
+      li.querySelector('.pname').onclick = () => {
+        if (state.locEditFromList) {
+          loadPlaceIntoForm(p);
+        } else {
+          applyPlace(p);
+          closeAll();
+        }
+      };
+      li.querySelector('.pin-btn').onclick = (e) => {
+        e.stopPropagation();
+        state.placePinId = (state.placePinId === p.id) ? null : p.id;
+        saveSettings();
+        renderPlaceList();
+      };
+      li.querySelector('.del-btn').onclick = (e) => {
+        e.stopPropagation();
+        removePlace(p.id);
+      };
+      ul.appendChild(li);
+    });
+  }
+  function escapeHtml(s) {
+    return String(s || '').replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    })[c]);
+  }
+  function loadPlaceIntoForm(p) {
+    state.locEditId = p.id;
+    state.draftLat = p.lat;
+    state.draftLon = p.lon;
+    state.draftName = p.name || '';
+    state.locMode = 'add';
+    const fields = $('locFields');
+    const wrap = $('locListWrap');
+    if (fields) fields.classList.remove('hidden-fields');
+    if (wrap) wrap.classList.remove('open');
+    const add = $('locAddBtn');
+    const list = $('locListBtn');
+    const save = $('locSaveBtn');
+    const edit = $('locEditBtn');
+    [add, list, save, edit].forEach(b => { if (b) b.classList.remove('mode-on', 'ready'); });
+    if (add) add.classList.add('mode-on');
+    if (save) { save.hidden = false; save.textContent = 'Save'; save.classList.add('ready', 'mode-on'); }
+    if (edit) edit.hidden = true;
+    const inp = $('locInput');
+    const nick = $('locNick');
+    if (inp) {
+      inp.value = p.name || '';
+      inp.dataset.lat = String(p.lat);
+      inp.dataset.lon = String(p.lon);
+    }
+    if (nick) nick.value = p.nick || '';
+    setLocHint('Editing: ' + locDisplayName(p) + ' — change place or nick, then Save');
+  }
+  function removePlace(id) {
+    const wasActive = state.activePlaceId === id;
+    state.places = (state.places || []).filter(p => p.id !== id);
+    if (state.placePinId === id) state.placePinId = null;
+    if (wasActive) {
+      const next = orderedPlaces()[0];
+      if (next) applyPlace(next);
+      else {
+        state.activePlaceId = null;
+        state.lat = null; state.lon = null; state.place = ''; state.nick = '';
+        updateLocLabel();
+        saveSettings();
+      }
+    } else {
+      saveSettings();
+    }
+    renderPlaceList();
+  }
+  function saveCurrentDraft() {
+    let lat = state.draftLat;
+    let lon = state.draftLon;
+    let name = state.draftName;
+    const inp = $('locInput');
+    const nickEl = $('locNick');
+    const nick = nickEl ? nickEl.value.trim() : '';
+    if (inp && inp.dataset.lat && inp.dataset.lon) {
+      lat = +inp.dataset.lat;
+      lon = +inp.dataset.lon;
+      name = inp.value.trim() || name;
+    }
+    if (lat == null || lon == null || !Number.isFinite(+lat) || !Number.isFinite(+lon)) {
+      // try parse lat,lon from input
+      const q = (inp && inp.value || '').trim();
+      const m = q.match(/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/);
+      if (m) {
+        lat = parseFloat(m[1]);
+        lon = parseFloat(m[2]);
+        name = q;
+      } else {
+        setLocHint('Search or pick a place first, then Save.');
+        return;
+      }
+    }
+    const ov = cloneOverrides({
+      yard: state.yard,
+      sun: state.sun,
+      wind: state.wind
+    });
+    if (state.locEditId) {
+      const p = getPlaceById(state.locEditId);
+      if (p) {
+        p.lat = +lat; p.lon = +lon;
+        p.name = name || p.name;
+        p.nick = nick || null;
+        // keep this place's overrides unless user changed global while editing
+        applyPlace(p);
+        setLocMode(null);
+        closeAll();
+        return;
+      }
+    }
+    // update existing same coords or add
+    let p = (state.places || []).find(x => samePlace(x, { lat, lon }));
+    if (p) {
+      p.name = name || p.name;
+      p.nick = nick || p.nick || null;
+      p.yard = ov.yard;
+      p.sun = ov.sun;
+      p.wind = ov.wind;
+    } else {
+      if ((state.places || []).length >= MAX_PLACES) {
+        // drop oldest non-pinned non-active
+        const drop = [...(state.places || [])].reverse().find(x =>
+          x.id !== state.placePinId && x.id !== state.activePlaceId);
+        if (drop) state.places = state.places.filter(x => x.id !== drop.id);
+        else {
+          setLocHint('List is full (6). Remove one first.');
+          return;
+        }
+      }
+      p = {
+        id: uid(),
+        lat: +lat, lon: +lon,
+        name: name || (lat.toFixed(3) + ', ' + lon.toFixed(3)),
+        nick: nick || null,
+        yard: ov.yard,
+        sun: ov.sun,
+        wind: ov.wind
+      };
+      state.places.unshift(p);
+    }
+    // pin stays first via orderedPlaces
+    applyPlace(p);
+    setLocMode(null);
+    closeAll();
+  }
+  function openQuickLoc() {
+    const el = $('quickLoc');
+    const list = $('quickLocList');
+    if (!el || !list) return;
+    list.innerHTML = '';
+    const rows = orderedPlaces();
+    if (!rows.length) {
+      const li = document.createElement('li');
+      li.style.color = 'var(--muted)';
+      li.textContent = 'No saved places yet. Use Add in Location.';
+      list.appendChild(li);
+    } else {
+      rows.forEach(p => {
+        const li = document.createElement('li');
+        const nick = p.nick ? `<span class="nick">${escapeHtml(p.nick)}</span>` : '';
+        li.innerHTML = nick + escapeHtml(p.name || '');
+        li.onclick = () => {
+          applyPlace(p);
+          closeQuickLoc();
+        };
+        list.appendChild(li);
+      });
+    }
+    el.classList.add('show');
+    el.setAttribute('aria-hidden', 'false');
+  }
+  function closeQuickLoc() {
+    const el = $('quickLoc');
+    if (!el) return;
+    el.classList.remove('show');
+    el.setAttribute('aria-hidden', 'true');
+  }
+  function bindLocLongPress() {
+    function wire(el) {
+      if (!el) return;
+      let timer = null;
+      let long = false;
+      const start = () => {
+        long = false;
+        timer = setTimeout(() => {
+          long = true;
+          openQuickLoc();
+          try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
+        }, 420);
+      };
+      const cancel = () => { if (timer) clearTimeout(timer); timer = null; };
+      const end = (e) => {
+        const wasLong = long;
+        cancel();
+        if (wasLong) {
+          if (e && e.preventDefault) e.preventDefault();
+          return;
+        }
+        // short press — open location expander
+        toggleExp('expLoc', 'btnLoc');
+      };
+      el.addEventListener('touchstart', start, { passive: true });
+      el.addEventListener('touchend', end);
+      el.addEventListener('touchmove', cancel, { passive: true });
+      el.addEventListener('mousedown', start);
+      el.addEventListener('mouseup', end);
+      el.addEventListener('mouseleave', cancel);
+      el.addEventListener('contextmenu', (e) => e.preventDefault());
+    }
+    wire($('locName'));
+  }
+  if ($('locAddBtn')) $('locAddBtn').onclick = () => setLocMode(state.locMode === 'add' ? null : 'add');
+  if ($('locListBtn')) $('locListBtn').onclick = () => setLocMode(state.locMode === 'list' ? null : 'list');
+  if ($('locSaveBtn')) $('locSaveBtn').onclick = () => {
+    if (state.locMode === 'add' || state.locEditId) saveCurrentDraft();
+    else if (state.draftLat != null) saveCurrentDraft();
+    else searchLocation(($('locInput') && $('locInput').value || '').trim());
+  };
+  if ($('locEditBtn')) $('locEditBtn').onclick = () => {
+    state.locEditFromList = !state.locEditFromList;
+    setLocMode('list');
+  };
+  if ($('locNick')) $('locNick').oninput = updateSaveReady;
+  if ($('locInput')) $('locInput').oninput = updateSaveReady;
+  if ($('quickLocCancel')) $('quickLocCancel').onclick = closeQuickLoc;
+  if ($('quickLoc')) $('quickLoc').addEventListener('click', (e) => {
+    if (e.target.id === 'quickLoc') closeQuickLoc();
+  });
+  bindLocLongPress();
+
+  if ($('geoBtn')) $('geoBtn').onclick = () => getGeo();
+  if ($('locInput')) $('locInput').onkeydown = e => {
+    if (e.key === 'Enter') searchLocation($('locInput').value.trim());
+  };
   $('btnRefresh').onclick = () => { if (state.lat != null) fetchWeather(); };
   // Browsers cannot add to Home Screen automatically – show a short how-to
   $('addHomeHint').onclick = () => {
@@ -2445,22 +2984,30 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     };
   });
 
-  async function getGeo() {
+  async function getGeo(opts) {
     if (!navigator.geolocation) {
       showError('Location not supported on this device. Type a place instead.');
       return;
     }
-    showLoading('Getting your location…');
+    const autoApply = !!(opts && opts.autoApply);
+    if (!autoApply && state.locMode !== 'add') setLocMode('add');
+    setLocHint('Getting GPS…');
     navigator.geolocation.getCurrentPosition(
       pos => {
-        state.lat = pos.coords.latitude;
-        state.lon = pos.coords.longitude;
-        state.place = t().currentLoc;
-        $('locName').textContent = state.place;
-        fetchWeather();
+        const name = t().currentLoc || 'Current location';
+        setDraftFromCoords(pos.coords.latitude, pos.coords.longitude, name);
+        if (autoApply || (!state.places.length && state.lat == null)) {
+          // First-run / explicit auto: save as a place and show weather
+          saveCurrentDraft();
+        } else {
+          setLocHint('GPS ready — optional nick, then Save');
+        }
+        if (typeof hideLoading === 'function') hideLoading();
       },
       err => {
-        showError('Location denied or unavailable. Please type a postcode or city.');
+        setLocHint('Location denied or unavailable. Type a place instead.');
+        if (typeof hideLoading === 'function') hideLoading();
+        if (autoApply) showError('Location denied or unavailable. Please set a location using the pin button.');
       },
       { timeout: 10000, maximumAge: 300000 }
     );
@@ -2468,23 +3015,20 @@ If the main forecast is unavailable, a backup is used and a note appears under t
 
   async function searchLocation(q) {
     if (!q) return;
+    if (state.locMode !== 'add') setLocMode('add');
     // lat,lon?
     const m = q.match(/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/);
     if (m) {
-      state.lat = parseFloat(m[1]);
-      state.lon = parseFloat(m[2]);
-      state.place = q;
-      closeAll();
-      fetchWeather();
+      setDraftFromCoords(parseFloat(m[1]), parseFloat(m[2]), q);
+      setLocHint('Coordinates ready — optional nick, then Save');
       return;
     }
-    // Normalise UK postcodes (remove spaces) and try a few variants
     const raw = q.trim();
     const noSpace = raw.replace(/\s+/g, '');
     const isPostcode = /^[A-Z]{1,2}\d[A-Z\d]?\s*\d[A-Z]{2}$/i.test(raw);
     const queries = isPostcode ? [raw, noSpace, noSpace.slice(0, -3) + ' ' + noSpace.slice(-3)] : [raw, noSpace];
 
-    showLoading('Looking up place…');
+    setLocHint('Looking up place…');
     try {
       let data = null;
       for (const qq of queries) {
@@ -2497,7 +3041,6 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         const json = await res.json();
         if (json.results && json.results.length) { data = json; break; }
       }
-      // Fallback: OpenStreetMap Nominatim (strong for UK postcodes)
       if (!data || !data.results || !data.results.length) {
         try {
           const nomQ = isPostcode ? (noSpace.slice(0, -3) + ' ' + noSpace.slice(-3)) : raw;
@@ -2523,14 +3066,9 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         }
       }
       if (!data || !data.results || !data.results.length) {
-        if (/^[23456789CFGHJMPQRVWX]{4,}\+[23456789CFGHJMPQRVWX]{2,}/i.test(noSpace)) {
-          showError('Plus Codes are not fully supported yet. Please use a postcode, town name, or lat,lon.');
-        } else {
-          showError('Place not found. Try a different spelling, postcode, or lat,lon.');
-        }
+        setLocHint('Place not found. Try postcode, town, or lat,lon.');
         return;
       }
-      // Prefer UK results first when the query looks local
       const results = data.results.slice().sort((a,b) => {
         const aUK = (a.country_code === 'GB') ? 0 : 1;
         const bUK = (b.country_code === 'GB') ? 0 : 1;
@@ -2538,25 +3076,25 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       });
       if (results.length === 1) {
         const r = results[0];
-        state.lat = r.latitude; state.lon = r.longitude;
-        state.place = `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}${r.country ? ', ' + r.country : ''}`;
-        closeAll();
-        fetchWeather();
+        const label = `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}${r.country ? ', ' + r.country : ''}`;
+        setDraftFromCoords(r.latitude, r.longitude, label);
+        setLocHint('Place found — optional nick, then Save');
       } else {
         const box = $('locResults');
+        if (!box) return;
         box.innerHTML = results.map(r => {
           const label = `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}, ${r.country || ''}`;
-          return `<button style="width:100%;text-align:left;margin:4px 0;height:auto;padding:8px;border-radius:8px;border:1px solid #ddd;background:#f9f9f9" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${label}">${label}</button>`;
+          return `<button type="button" style="width:100%;text-align:left;margin:4px 0;height:auto;padding:8px;border-radius:8px;border:1px solid #ddd;background:#f9f9f9" data-lat="${r.latitude}" data-lon="${r.longitude}" data-name="${label.replace(/"/g, '&quot;')}">${label}</button>`;
         }).join('');
         box.querySelectorAll('button').forEach(b => b.onclick = () => {
-          state.lat = +b.dataset.lat; state.lon = +b.dataset.lon;
-          state.place = b.dataset.name;
-          closeAll();
-          fetchWeather();
+          setDraftFromCoords(+b.dataset.lat, +b.dataset.lon, b.dataset.name);
+          box.innerHTML = '';
+          setLocHint('Place selected — optional nick, then Save');
         });
+        setLocHint('Pick a result, optional nick, then Save');
       }
     } catch (e) {
-      showError('Could not look up place (network problem). Try again or use coordinates.');
+      setLocHint('Could not look up place. Try again or use coordinates.');
     }
   }
 
@@ -3062,8 +3600,8 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     const mm = String(ts.getMinutes()).padStart(2,'0');
     $('timestamp').textContent = `${dd} ${mon} ${yy}, ${hh}:${mm}`;
     updateSourceNote();
-    // location name
-    $('locName').textContent = state.place || t().setLocation;
+    // location name (nick preferred)
+    if (typeof updateLocLabel === 'function') updateLocLabel();
     renderBars();
     // second pass so rating colours always apply after DOM is ready
     setTimeout(() => { if (state.selectedHour != null) renderMetrics(); }, 30);
@@ -3428,8 +3966,9 @@ If the main forecast is unavailable, a backup is used and a note appears under t
 
   function saveSettings() {
     try {
+      syncActivePlaceOverrides();
       const payload = {
-        lat: state.lat, lon: state.lon, place: state.place,
+        lat: state.lat, lon: state.lon, place: state.place, nick: state.nick || '',
         unitTemp: state.unitTemp, unitSpeed: state.unitSpeed, lang: state.lang,
         hour12: state.hour12, yard: state.yard, fabric: state.fabric,
         sun: {
@@ -3442,6 +3981,9 @@ If the main forecast is unavailable, a backup is used and a note appears under t
           midday: (state.wind && state.wind.midday) || 0,
           afternoon: (state.wind && state.wind.afternoon) || 0
         },
+        places: (state.places || []).slice(0, MAX_PLACES),
+        activePlaceId: state.activePlaceId,
+        placePinId: state.placePinId,
         showKey: state.showKey !== false,
         guideSeen: !!state.guideSeen,
         hoursExpanded: !!state.hoursExpanded
@@ -3454,30 +3996,77 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       const raw = localStorage.getItem('washdry');
       if (!raw) return;
       const s = JSON.parse(raw);
-      if (s.lat != null) { state.lat = s.lat; state.lon = s.lon; state.place = s.place || ''; }
       if (s.unitTemp) state.unitTemp = s.unitTemp;
       if (s.unitSpeed) state.unitSpeed = s.unitSpeed;
       if (s.lang) state.lang = s.lang;
       if (s.hour12 != null) state.hour12 = s.hour12;
-      if (s.yard != null) state.yard = s.yard;
       if (s.fabric) state.fabric = s.fabric;
-      if (s.sun && typeof s.sun === 'object') {
-        state.sun = {
-          morning: s.sun.morning != null ? s.sun.morning : 0,
-          midday: s.sun.midday != null ? s.sun.midday : 0,
-          afternoon: s.sun.afternoon != null ? s.sun.afternoon : 0
-        };
-      }
-      if (s.wind && typeof s.wind === 'object') {
-        state.wind = {
-          morning: s.wind.morning != null ? s.wind.morning : 0,
-          midday: s.wind.midday != null ? s.wind.midday : 0,
-          afternoon: s.wind.afternoon != null ? s.wind.afternoon : 0
-        };
-      }
       if (s.showKey != null) state.showKey = !!s.showKey;
       if (s.guideSeen != null) state.guideSeen = !!s.guideSeen;
       if (s.hoursExpanded != null) state.hoursExpanded = !!s.hoursExpanded;
+      // Places + migrate legacy single location
+      if (Array.isArray(s.places) && s.places.length) {
+        state.places = s.places.slice(0, MAX_PLACES).map(p => ({
+          id: p.id || uid(),
+          lat: +p.lat, lon: +p.lon,
+          name: p.name || p.place || '',
+          nick: p.nick || null,
+          yard: p.yard != null ? p.yard : 0,
+          sun: cloneOverrides(p).sun,
+          wind: cloneOverrides(p).wind
+        }));
+        state.placePinId = s.placePinId || null;
+        let active = state.places.find(p => p.id === s.activePlaceId);
+        if (!active && s.lat != null) {
+          active = state.places.find(p => samePlace(p, { lat: s.lat, lon: s.lon }));
+        }
+        if (!active) active = state.places[0];
+        if (active) applyPlace(active, { fetch: false });
+      } else if (s.lat != null) {
+        // Migrate pre-places install into one saved place
+        if (s.yard != null) state.yard = s.yard;
+        if (s.sun && typeof s.sun === 'object') {
+          state.sun = {
+            morning: s.sun.morning != null ? s.sun.morning : 0,
+            midday: s.sun.midday != null ? s.sun.midday : 0,
+            afternoon: s.sun.afternoon != null ? s.sun.afternoon : 0
+          };
+        }
+        if (s.wind && typeof s.wind === 'object') {
+          state.wind = {
+            morning: s.wind.morning != null ? s.wind.morning : 0,
+            midday: s.wind.midday != null ? s.wind.midday : 0,
+            afternoon: s.wind.afternoon != null ? s.wind.afternoon : 0
+          };
+        }
+        const p = {
+          id: uid(),
+          lat: +s.lat, lon: +s.lon,
+          name: s.place || '',
+          nick: s.nick || null,
+          yard: state.yard,
+          sun: cloneOverrides({ sun: state.sun }).sun,
+          wind: cloneOverrides({ wind: state.wind }).wind
+        };
+        state.places = [p];
+        applyPlace(p, { fetch: false });
+      } else {
+        if (s.yard != null) state.yard = s.yard;
+        if (s.sun && typeof s.sun === 'object') {
+          state.sun = {
+            morning: s.sun.morning != null ? s.sun.morning : 0,
+            midday: s.sun.midday != null ? s.sun.midday : 0,
+            afternoon: s.sun.afternoon != null ? s.sun.afternoon : 0
+          };
+        }
+        if (s.wind && typeof s.wind === 'object') {
+          state.wind = {
+            morning: s.wind.morning != null ? s.wind.morning : 0,
+            midday: s.wind.midday != null ? s.wind.midday : 0,
+            afternoon: s.wind.afternoon != null ? s.wind.afternoon : 0
+          };
+        }
+      }
       // sync UI buttons
       document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('active', b.dataset.unit === state.unitTemp));
       document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', b.dataset.speed === state.unitSpeed));
@@ -3486,6 +4075,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       updateYardUI();
       updateFabricUI();
       updateSunWindUI();
+      updateLocLabel();
       const keyToggle = $('showKeyToggle');
       if (keyToggle) keyToggle.classList.toggle('active', state.showKey !== false);
     } catch(e){ console.warn('loadSettings failed', e); }
@@ -3517,7 +4107,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     if (state.lat != null && state.lon != null && Number.isFinite(Number(state.lat))) {
       fetchWeather();
     } else if (navigator.geolocation) {
-      getGeo();
+      getGeo({ autoApply: true });
     } else {
       showError('Please set a location using the pin button.');
     }
