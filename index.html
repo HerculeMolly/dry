@@ -561,6 +561,40 @@
     min-height: 96px;
     height: 96px;
   }
+  .transfer-box {
+    margin-top: 14px;
+    padding: 10px 10px 12px;
+    border-radius: 12px;
+    background: #eceff1;
+    border: 1px solid var(--border);
+  }
+  .transfer-title {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+  .transfer-hint {
+    font-size: 11px;
+    color: var(--muted);
+    line-height: 1.35;
+    margin: 0 0 8px;
+  }
+  .transfer-btns {
+    display: flex;
+    gap: 8px;
+  }
+  .transfer-btns button {
+    flex: 1;
+    height: 40px;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: #fff;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .transfer-btns button:active { transform: scale(0.97); }
   .storage-note {
     font-size: 10px;
     color: var(--muted);
@@ -1435,6 +1469,14 @@
         <button data-val="-1">Less</button><button data-val="0" class="active">Same</button><button data-val="1">More</button>
       </div>
     </div>
+    <div class="transfer-box" id="transferBox">
+      <div class="transfer-title" id="transferTitle">Transfer settings</div>
+      <p class="transfer-hint" id="transferHint">Moving phone? Copy here, send the text to yourself, then Paste on the new device.</p>
+      <div class="transfer-btns">
+        <button type="button" id="btnCopySettings">Copy</button>
+        <button type="button" id="btnPasteSettings">Paste</button>
+      </div>
+    </div>
   </div>
 
   <div class="expander" id="expInfo">
@@ -1523,7 +1565,7 @@
   <footer>
     <div class="footer-left">
       <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Coffee</a>
-      <span class="app-ver" id="appVer">u29</span>
+      <span class="app-ver" id="appVer">u30</span>
     </div>
     <button id="addHomeHint" type="button" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2;border:none;background:none;padding:2px;cursor:pointer;text-decoration:underline">+Home Screen</button>
     <div style="display:flex;align-items:center;gap:6px">
@@ -1628,6 +1670,9 @@ If the main forecast is unavailable, a backup is used and a note appears under t
 <div class="guide-box">
 <b>Yard</b> ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br>
 <b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes.
+</div>
+<div class="guide-box">
+<b>New phone?</b> Settings → <b>Transfer settings</b> — Copy on the old device, paste the text into a note or message, open it on the new device, copy that text, then Paste in WashDry.
 </div>`
     },
     fr: {
@@ -4189,6 +4234,267 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       localStorage.setItem('washdry', JSON.stringify(payload));
     } catch(e){ console.warn('saveSettings failed', e); }
   }
+
+  // ── Transfer settings (clipboard) ───────────────────────────
+  const TRANSFER_APP = 'WashDry';
+  const TRANSFER_VER = 1;
+  const TRANSFER_MAX_CHARS = 80000;
+
+  function buildTransferPayload() {
+    syncActivePlaceOverrides();
+    return {
+      app: TRANSFER_APP,
+      v: TRANSFER_VER,
+      exportedAt: new Date().toISOString(),
+      settings: {
+        lat: state.lat, lon: state.lon, place: state.place || '', nick: state.nick || '',
+        unitTemp: state.unitTemp, unitSpeed: state.unitSpeed, lang: state.lang,
+        hour12: !!state.hour12, yard: state.yard, fabric: state.fabric,
+        sun: {
+          morning: (state.sun && state.sun.morning) || 0,
+          midday: (state.sun && state.sun.midday) || 0,
+          afternoon: (state.sun && state.sun.afternoon) || 0
+        },
+        wind: {
+          morning: (state.wind && state.wind.morning) || 0,
+          midday: (state.wind && state.wind.midday) || 0,
+          afternoon: (state.wind && state.wind.afternoon) || 0
+        },
+        places: (state.places || []).slice(0, MAX_PLACES).map(p => ({
+          id: String(p.id || ''),
+          lat: +p.lat, lon: +p.lon,
+          name: String(p.name || '').slice(0, 200),
+          nick: p.nick ? String(p.nick).slice(0, 80) : null,
+          yard: p.yard != null ? p.yard : 0,
+          sun: cloneOverrides(p).sun,
+          wind: cloneOverrides(p).wind
+        })),
+        activePlaceId: state.activePlaceId,
+        placePinId: state.placePinId,
+        showKey: state.showKey !== false,
+        guideSeen: !!state.guideSeen,
+        hoursExpanded: !!state.hoursExpanded
+      }
+    };
+  }
+
+  function clampPM1(v) {
+    const n = +v;
+    if (n === -1 || n === 0 || n === 1) return n;
+    return 0;
+  }
+  function cleanOverrides(src) {
+    const d = defaultOverrides();
+    if (!src || typeof src !== 'object') return d;
+    return {
+      yard: clampPM1(src.yard != null ? src.yard : 0),
+      sun: {
+        morning: clampPM1(src.sun && src.sun.morning),
+        midday: clampPM1(src.sun && src.sun.midday),
+        afternoon: clampPM1(src.sun && src.sun.afternoon)
+      },
+      wind: {
+        morning: clampPM1(src.wind && src.wind.morning),
+        midday: clampPM1(src.wind && src.wind.midday),
+        afternoon: clampPM1(src.wind && src.wind.afternoon)
+      }
+    };
+  }
+  function validateTransferText(text) {
+    if (text == null || typeof text !== 'string') {
+      return { ok: false, reason: 'empty' };
+    }
+    const trimmed = text.trim();
+    if (!trimmed) return { ok: false, reason: 'empty' };
+    if (trimmed.length > TRANSFER_MAX_CHARS) return { ok: false, reason: 'too_large' };
+    let obj;
+    try {
+      obj = JSON.parse(trimmed);
+    } catch (e) {
+      return { ok: false, reason: 'not_json' };
+    }
+    if (!obj || typeof obj !== 'object') return { ok: false, reason: 'not_json' };
+    if (obj.app !== TRANSFER_APP) return { ok: false, reason: 'not_washdry' };
+    if (obj.v !== 1) return { ok: false, reason: 'bad_version' };
+    const s = obj.settings;
+    if (!s || typeof s !== 'object') return { ok: false, reason: 'damaged' };
+
+    const unitTemp = (s.unitTemp === 'F') ? 'F' : 'C';
+    const unitSpeed = (s.unitSpeed === 'kmh') ? 'kmh' : 'mph';
+    const lang = (['en','fr','de','es'].indexOf(s.lang) >= 0) ? s.lang : 'en';
+    const fabric = (['light','normal','heavy'].indexOf(s.fabric) >= 0) ? s.fabric : 'normal';
+    const ov = cleanOverrides(s);
+
+    let places = [];
+    if (Array.isArray(s.places)) {
+      for (const p of s.places.slice(0, MAX_PLACES)) {
+        if (!p || typeof p !== 'object') continue;
+        const lat = +p.lat, lon = +p.lon;
+        if (!Number.isFinite(lat) || !Number.isFinite(lon)) continue;
+        if (lat < -90 || lat > 90 || lon < -180 || lon > 180) continue;
+        const po = cleanOverrides(p);
+        places.push({
+          id: (p.id && String(p.id).slice(0, 40)) || uid(),
+          lat, lon,
+          name: String(p.name || p.place || '').slice(0, 200),
+          nick: p.nick ? String(p.nick).slice(0, 80) : null,
+          yard: po.yard,
+          sun: po.sun,
+          wind: po.wind
+        });
+      }
+    }
+    // Legacy single location only
+    if (!places.length && s.lat != null && s.lon != null) {
+      const lat = +s.lat, lon = +s.lon;
+      if (Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180) {
+        places = [{
+          id: uid(),
+          lat, lon,
+          name: String(s.place || '').slice(0, 200),
+          nick: s.nick ? String(s.nick).slice(0, 80) : null,
+          yard: ov.yard,
+          sun: ov.sun,
+          wind: ov.wind
+        }];
+      }
+    }
+
+    let activePlaceId = s.activePlaceId ? String(s.activePlaceId).slice(0, 40) : null;
+    let placePinId = s.placePinId ? String(s.placePinId).slice(0, 40) : null;
+    if (activePlaceId && !places.some(p => p.id === activePlaceId)) activePlaceId = places[0] ? places[0].id : null;
+    if (placePinId && !places.some(p => p.id === placePinId)) placePinId = null;
+
+    return {
+      ok: true,
+      data: {
+        unitTemp, unitSpeed, lang, fabric,
+        hour12: s.hour12 !== false,
+        yard: ov.yard,
+        sun: ov.sun,
+        wind: ov.wind,
+        places,
+        activePlaceId: activePlaceId || (places[0] && places[0].id) || null,
+        placePinId,
+        showKey: s.showKey !== false,
+        guideSeen: !!s.guideSeen,
+        hoursExpanded: !!s.hoursExpanded,
+        lat: places[0] ? places[0].lat : null,
+        lon: places[0] ? places[0].lon : null,
+        place: places[0] ? places[0].name : '',
+        nick: places[0] ? (places[0].nick || '') : ''
+      }
+    };
+  }
+
+  function applyValidatedSettings(data) {
+    state.unitTemp = data.unitTemp;
+    state.unitSpeed = data.unitSpeed;
+    state.lang = data.lang;
+    state.hour12 = data.hour12;
+    state.fabric = data.fabric;
+    state.showKey = data.showKey;
+    state.guideSeen = data.guideSeen;
+    state.hoursExpanded = data.hoursExpanded;
+    state.places = data.places || [];
+    state.placePinId = data.placePinId;
+    state.activePlaceId = data.activePlaceId;
+
+    document.querySelectorAll('[data-unit]').forEach(b => b.classList.toggle('active', b.dataset.unit === state.unitTemp));
+    document.querySelectorAll('[data-speed]').forEach(b => b.classList.toggle('active', b.dataset.speed === state.unitSpeed));
+    document.querySelectorAll('[data-lang]').forEach(b => b.classList.toggle('active', b.dataset.lang === state.lang));
+    document.querySelectorAll('[data-hour]').forEach(b => b.classList.toggle('active', (b.dataset.hour === '12') === state.hour12));
+
+    const active = state.places.find(p => p.id === state.activePlaceId) || state.places[0];
+    if (active) {
+      applyPlace(active, { fetch: true });
+    } else {
+      state.lat = null; state.lon = null; state.place = ''; state.nick = '';
+      state.yard = data.yard; state.sun = data.sun; state.wind = data.wind;
+      updateYardUI();
+      updateSunWindUI();
+      updateLocLabel();
+      saveSettings();
+    }
+    updateFabricUI();
+    updateKeyToggleUI();
+    updateGuideHint();
+    applyLangUI();
+  }
+
+  async function copySettingsToClipboard() {
+    const payload = buildTransferPayload();
+    const text = JSON.stringify(payload);
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+      } else {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        const ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        if (!ok) throw new Error('copy failed');
+      }
+      alert(
+        'Settings copied.\n\n' +
+        'Paste them into a note, email, or message and send that to your new device.\n\n' +
+        'On the new device: open the text, select it, Copy, open WashDry, then tap Paste under Transfer settings.'
+      );
+    } catch (e) {
+      alert(
+        'Could not copy automatically.\n\n' +
+        'Your browser blocked clipboard access. Try again, or open WashDry from the Home Screen icon.'
+      );
+    }
+  }
+
+  async function pasteSettingsFromClipboard() {
+    let text = '';
+    try {
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        text = await navigator.clipboard.readText();
+      } else {
+        text = window.prompt(
+          'Paste your WashDry settings text here, then OK.\n\n(On this browser, automatic clipboard read is not available.)',
+          ''
+        ) || '';
+      }
+    } catch (e) {
+      text = window.prompt(
+        'Could not read the clipboard automatically.\n\nPaste your WashDry settings text here, then OK.',
+        ''
+      ) || '';
+    }
+    const result = validateTransferText(text);
+    if (!result.ok) {
+      const messages = {
+        empty: 'No WashDry settings found on the clipboard.\n\nOn the new device, open the note or message, select the settings text, Copy, then try Paste again.',
+        too_large: 'Clipboard text is too large to be WashDry settings.',
+        not_json: 'That text is not WashDry settings (it may be damaged or incomplete).\n\nCopy the whole block again from the old device.',
+        not_washdry: 'That text is not from WashDry.',
+        bad_version: 'These settings are from a newer or unsupported WashDry version.',
+        damaged: 'Settings look damaged — copy again from the old device.'
+      };
+      alert(messages[result.reason] || messages.damaged);
+      return;
+    }
+    try {
+      applyValidatedSettings(result.data);
+      alert('Settings restored on this device.');
+    } catch (e) {
+      console.warn(e);
+      alert('Could not apply settings. Your previous settings were left unchanged.');
+    }
+  }
+
+  if ($('btnCopySettings')) $('btnCopySettings').onclick = () => { copySettingsToClipboard(); };
+  if ($('btnPasteSettings')) $('btnPasteSettings').onclick = () => { pasteSettingsFromClipboard(); };
+
   function loadSettings() {
     try {
       const raw = localStorage.getItem('washdry');
