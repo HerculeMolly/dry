@@ -1062,10 +1062,10 @@
     flex-direction: row;
     align-items: baseline;
     justify-content: center;
-    gap: 3px;
+    gap: 6px; /* was 3px — 100% more space between wind & gust */
     transform: translate(-50%, -50%);
   }
-  /* Card proportion: solid wind large, hollow gust ~26/34 */
+  /* Same physical size; gust stays hollow outline for contrast */
   .play-col .play-wind-n {
     font-size: 13px;
     font-weight: 800;
@@ -1073,7 +1073,7 @@
     line-height: 1;
   }
   .play-col .play-gust-n {
-    font-size: 10px;
+    font-size: 13px;
     font-weight: 800;
     line-height: 1;
     color: transparent;
@@ -1530,13 +1530,17 @@
       </div>
       <div class="guide-box">
         A tiny white dot at the top or bottom of the score means that hour is close to the rating above or below.<br>
-        Grey time under the rating is an estimated dry-by window if you hang from that hour (rain can reset progress).<br>
-        Gust appears only when strong (about 20 mph / 32 km/h+).
+        Grey time under the rating is an <b>expected dry-by</b> window if you hang from that hour (rain can reset progress). <b>Wet</b> means that hour is too wet to count; <b>Slow</b> means it may not finish in the drying-day window.<br>
+        On the cards, gust appears only when strong (about 20 mph / 32 km/h+). In the play graph, wind and gust are both shown.
       </div>
       <div class="guide-box">
         The colour grid shows a rating for each hour. On Today, past hours are faded. Daylight hours are the ones that matter for drying.<br>
-        Choose an hour with the time buttons or by tapping / sliding along the grid.<br>
+        Choose an hour with the time buttons or by tapping / sliding along the grid. Play steps through hours so you can watch the bars.<br>
         The short line next to Today / Tomorrow is everyday language for <b>coming hours</b> in the drying day (about 4am–7pm). On Today it skips hours already past.
+      </div>
+      <div class="guide-box">
+        <b>Short press</b> the place name to open location (Add / List / Save).<br>
+        <b>Long press</b> the place name to switch quickly between up to 6 saved places (nickname shows when set).
       </div>
       <div class="guide-box">
         In cool, damp, light wind, <b>sunshine does most of the drying</b> — more than small differences in humidity or wind. Hours that look alike on the card can still rank differently if one is duller.<br>
@@ -1550,7 +1554,10 @@
       </div>
       <div class="guide-box">
         <b>Yard</b> ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br>
-        <b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes.
+        <b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Each saved place keeps its own yard / sun / wind.
+      </div>
+      <div class="guide-box">
+        <b>New phone?</b> Settings → <b>Transfer settings</b> — Copy on the old device, paste the text into a note or message, open it on the new device, copy that text, then Paste in WashDry.
       </div>
     </div>
     <button type="button" id="btnPhysics" class="physics-btn">Physics</button>
@@ -1565,7 +1572,7 @@
   <footer>
     <div class="footer-left">
       <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Coffee</a>
-      <span class="app-ver" id="appVer">u30</span>
+      <span class="app-ver" id="appVer">u33</span>
     </div>
     <button id="addHomeHint" type="button" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2;border:none;background:none;padding:2px;cursor:pointer;text-decoration:underline">+Home Screen</button>
     <div style="display:flex;align-items:center;gap:6px">
@@ -1639,6 +1646,69 @@
       fetching:'Fetching weather…', retrying:'Retrying forecast…', backup:'Trying backup weather…',
       backupNote:'Backup forecast — sun detail limited',
       noData:'no data',
+      wet:'Wet', slow:'Slow',
+      locAdd:'Add', locList:'List', locSave:'Save', locEdit:'Edit',
+      locNickPh:'Nickname (optional)',
+      locFieldHint:'Postcode / ZIP, city, or lat,lon',
+      locDefaultHint:'Add a place, or List saved ones (max 6).',
+      locSearchHint:'Search a place, optional nick, then Save. Max 6.',
+      locListHint:'Pick a place to use · or press Edit to change one',
+      locListEditHint:'Edit on — pick a row to change',
+      locEditHint:'Editing: {name} — change place or nick, then Save',
+      locNeedPlace:'Search or pick a place first, then Save.',
+      locFull:'List is full (6). Remove one first.',
+      locTypeFirst:'Type a place, postcode/ZIP, or use GPS, then Save.',
+      locPickThenSave:'Pick a result from the list, then Save.',
+      locGettingGps:'Getting GPS…',
+      locGpsReady:'GPS ready — optional nick, then Save',
+      locGpsDenied:'Location denied or unavailable. Type a place instead.',
+      locCoordsReady:'Coordinates ready — optional nick, then Save',
+      locKeepTypingPc:'Keep typing the postcode…',
+      locLookingUp:'Looking up place…',
+      locNoSuggest:'No suggestions yet — keep typing or press Enter',
+      locNotFound:'Place not found. Try postcode/ZIP, town, or lat,lon.',
+      locSelected:'Place selected — optional nick, then Save',
+      locTapOrType:'Tap the suggestion or keep typing',
+      locPickOrType:'Pick a result or keep typing',
+      locFound:'Place found — optional nick, then Save',
+      locPickNick:'Pick a result, optional nick, then Save',
+      locLookupFail:'Could not look up place. Try again or use coordinates.',
+      locNoSaved:'No saved places yet.',
+      locNoSavedQuick:'No saved places yet. Use Add in Location.',
+      locQuickTitle:'Saved places',
+      locQuickSub:'Tap a place to use it on the main screen.',
+      locCancel:'Cancel',
+      locPin:'Pin', locRemove:'Remove',
+      transferTitle:'Transfer settings',
+      transferHint:'Moving phone? Copy here, send the text to yourself, then Paste on the new device.',
+      transferCopy:'Copy', transferPaste:'Paste',
+      transferCopied:'Settings copied.\n\nPaste them into a note, email, or message and send that to your new device.\n\nOn the new device: open the text, select it, Copy, open WashDry, then tap Paste under Transfer settings.',
+      transferCopyFail:'Could not copy automatically.\n\nYour browser blocked clipboard access. Try again, or open WashDry from the Home Screen icon.',
+      transferRestored:'Settings restored on this device.',
+      transferEmpty:'No WashDry settings found on the clipboard.\n\nOn the new device, open the note or message, select the settings text, Copy, then try Paste again.',
+      transferTooLarge:'Clipboard text is too large to be WashDry settings.',
+      transferNotJson:'That text is not WashDry settings (it may be damaged or incomplete).\n\nCopy the whole block again from the old device.',
+      transferNotApp:'That text is not from WashDry.',
+      transferBadVer:'These settings are from a newer or unsupported WashDry version.',
+      transferDamaged:'Settings look damaged — copy again from the old device.',
+      transferApplyFail:'Could not apply settings. Your previous settings were left unchanged.',
+      transferPastePrompt:'Paste your WashDry settings text here, then OK.',
+      transferPastePromptBlocked:'Could not read the clipboard automatically.\n\nPaste your WashDry settings text here, then OK.',
+      privacyNote:'Privacy: the forecast uses your chosen place. Settings stay on this device. Transfer only copies what you put on the clipboard.',
+      offlineNeedNet:'Need a network connection to fetch the forecast.',
+      ariaLoc:'Location', ariaSet:'Settings', ariaGuide:'Guide', ariaRefresh:'Refresh forecast',
+      selectHours:'select hours in grid',
+      playGrid:'play grid',
+      sumRainLikely:'Rain or showers likely',
+      sumShowersLater:'Showers, brighter later',
+      sumSomeRain:'Some rain risk',
+      sumDrySunLater:'Mainly dry, sun later',
+      sumDryGood:'Mainly dry, good drying',
+      sumMainlyDry:'Mainly dry',
+      sumDullLater:'Dull early, sun later',
+      sumDullSlow:'Dull and slow',
+      sumDrySunLater2:'Dry, sun later',
+      sumMixed:'Mixed drying',
       guideBody:`<div class="guide-box">
 <span class="guide-rating r1">1</span> <b>Rain</b> – high chance of rain or wet conditions<br>
 <span class="guide-rating r2">2</span> <b>Poor</b> – some rain risk or cold + calm + cloudy<br>
@@ -1649,13 +1719,17 @@
 </div>
 <div class="guide-box">
 A tiny white dot at the top or bottom of the score means that hour is close to the rating above or below.<br>
-Grey time under the rating is an estimated dry-by window if you hang from that hour (rain can reset progress).<br>
-Gust appears only when strong (about 20 mph / 32 km/h+).
+Grey time under the rating is an <b>expected dry-by</b> window if you hang from that hour (rain can reset progress). <b>Wet</b> means that hour is too wet to count; <b>Slow</b> means it may not finish in the drying-day window.<br>
+On the cards, gust appears only when strong (about 20 mph / 32 km/h+). In the play graph, wind and gust are both shown.
 </div>
 <div class="guide-box">
 The colour grid shows a rating for each hour. On Today, past hours are faded. Daylight hours are the ones that matter for drying.<br>
-Choose an hour with the time buttons or by tapping / sliding along the grid.<br>
+Choose an hour with the time buttons or by tapping / sliding along the grid. Play steps through hours so you can watch the bars.<br>
 The short line next to Today / Tomorrow is everyday language for <b>coming hours</b> in the drying day (about 4am–7pm). On Today it skips hours already past.
+</div>
+<div class="guide-box">
+<b>Short press</b> the place name to open location (Add / List / Save).<br>
+<b>Long press</b> the place name to switch quickly between up to 6 saved places (nickname shows when set).
 </div>
 <div class="guide-box">
 In cool, damp, light wind, <b>sunshine does most of the drying</b> — more than small differences in humidity or wind. Hours that look alike on the card can still rank differently if one is duller.<br>
@@ -1669,10 +1743,13 @@ If the main forecast is unavailable, a backup is used and a note appears under t
 </div>
 <div class="guide-box">
 <b>Yard</b> ±1 adjusts for a space that is overall more sheltered or more open/sunny.<br>
-<b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Set once for shade or exposure; change only if the site changes.
+<b>Sun / Wind by time of day</b> – about <i>your garden</i>, not today’s sky. Each saved place keeps its own yard / sun / wind.
 </div>
 <div class="guide-box">
 <b>New phone?</b> Settings → <b>Transfer settings</b> — Copy on the old device, paste the text into a note or message, open it on the new device, copy that text, then Paste in WashDry.
+</div>
+<div class="guide-box">
+Privacy: the forecast uses your chosen place. Settings stay on this device. Transfer only copies what you put on the clipboard.
 </div>`
     },
     fr: {
@@ -1700,7 +1777,98 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       fetching:'Météo…', retrying:'Nouvel essai…', backup:'Source de secours…',
       backupNote:'Prévision de secours — soleil limité',
       noData:'pas de données',
-      guideBody:'<b>1/5 Pluie</b> – fort risque de pluie<br><b>2/5 Faible</b> – un peu de pluie ou froid + calme + nuageux<br><b>3/5 Lent</b> – humidité ou conditions douces<br><b>4/5 Bon</b> – vent ou chaleur corrects, peu de pluie<br><b>5/5 Ideal</b> – sec, venteux, assez chaud, faible humidité<br><br>Votre jardin peut changer le temps de séchage de 20-30%. Utilisez ±1 si l’espace est très abrité ou très ouvert.'
+      wet:'Mouillé', slow:'Lent',
+      locAdd:'Ajouter', locList:'Liste', locSave:'Enregistrer', locEdit:'Modifier',
+      locNickPh:'Surnom (optionnel)',
+      locFieldHint:'Code postal, ville ou lat,lon',
+      locDefaultHint:'Ajoutez un lieu, ou Liste (max. 6).',
+      locSearchHint:'Cherchez un lieu, surnom optionnel, puis Enregistrer. Max. 6.',
+      locListHint:'Choisissez un lieu · ou Modifier pour changer',
+      locListEditHint:'Modification — choisissez une ligne',
+      locEditHint:'Modification : {name} — changez le lieu ou le surnom, puis Enregistrer',
+      locNeedPlace:'Cherchez ou choisissez un lieu d’abord, puis Enregistrer.',
+      locFull:'Liste pleine (6). Supprimez-en un.',
+      locTypeFirst:'Tapez un lieu, code postal, ou GPS, puis Enregistrer.',
+      locPickThenSave:'Choisissez un résultat, puis Enregistrer.',
+      locGettingGps:'GPS…',
+      locGpsReady:'GPS prêt — surnom optionnel, puis Enregistrer',
+      locGpsDenied:'Position refusée. Tapez un lieu.',
+      locCoordsReady:'Coordonnées prêtes — surnom optionnel, puis Enregistrer',
+      locKeepTypingPc:'Continuez le code postal…',
+      locLookingUp:'Recherche du lieu…',
+      locNoSuggest:'Pas encore de suggestion — continuez ou Entrée',
+      locNotFound:'Lieu introuvable. Essayez code postal, ville ou lat,lon.',
+      locSelected:'Lieu choisi — surnom optionnel, puis Enregistrer',
+      locTapOrType:'Touchez la suggestion ou continuez',
+      locPickOrType:'Choisissez un résultat ou continuez',
+      locFound:'Lieu trouvé — surnom optionnel, puis Enregistrer',
+      locPickNick:'Choisissez un résultat, surnom optionnel, puis Enregistrer',
+      locLookupFail:'Recherche impossible. Réessayez ou utilisez des coordonnées.',
+      locNoSaved:'Aucun lieu enregistré.',
+      locNoSavedQuick:'Aucun lieu. Utilisez Ajouter.',
+      locQuickTitle:'Lieux enregistrés',
+      locQuickSub:'Touchez un lieu pour l’utiliser.',
+      locCancel:'Annuler',
+      locPin:'Épingler', locRemove:'Retirer',
+      transferTitle:'Transférer les réglages',
+      transferHint:'Nouveau téléphone ? Copiez ici, envoyez-vous le texte, puis Collez sur le nouvel appareil.',
+      transferCopy:'Copier', transferPaste:'Coller',
+      transferCopied:'Réglages copiés.\n\nCollez-les dans une note ou un message et envoyez-les au nouvel appareil.\n\nSur le nouvel appareil : ouvrez le texte, sélectionnez, Copier, ouvrez WashDry, puis Collez sous Transférer les réglages.',
+      transferCopyFail:'Copie impossible (presse-papiers bloqué). Réessayez ou ouvrez depuis l’écran d’accueil.',
+      transferRestored:'Réglages restaurés sur cet appareil.',
+      transferEmpty:'Pas de réglages WashDry dans le presse-papiers.\n\nSélectionnez le texte, Copier, puis Collez à nouveau.',
+      transferTooLarge:'Texte trop long pour des réglages WashDry.',
+      transferNotJson:'Ce texte n’est pas des réglages WashDry (incomplet ou endommagé).',
+      transferNotApp:'Ce texte ne vient pas de WashDry.',
+      transferBadVer:'Version de réglages non prise en charge.',
+      transferDamaged:'Réglages endommagés — recopiez depuis l’ancien appareil.',
+      transferApplyFail:'Application impossible. Anciens réglages conservés.',
+      transferPastePrompt:'Collez ici le texte des réglages WashDry, puis OK.',
+      transferPastePromptBlocked:'Lecture du presse-papiers impossible.\n\nCollez ici le texte des réglages, puis OK.',
+      privacyNote:'Confidentialité : la météo utilise le lieu choisi. Les réglages restent sur cet appareil. Le transfert ne copie que ce que vous mettez dans le presse-papiers.',
+      offlineNeedNet:'Connexion réseau nécessaire pour la prévision.',
+      ariaLoc:'Lieu', ariaSet:'Réglages', ariaGuide:'Guide', ariaRefresh:'Actualiser',
+      selectHours:'choisir les heures (grille)',
+      playGrid:'lire la grille',
+      sumRainLikely:'Pluie ou averses probables',
+      sumShowersLater:'Averses, plus clair plus tard',
+      sumSomeRain:'Risque de pluie',
+      sumDrySunLater:'Surtout sec, soleil plus tard',
+      sumDryGood:'Surtout sec, bon séchage',
+      sumMainlyDry:'Surtout sec',
+      sumDullLater:'Couvert tôt, soleil plus tard',
+      sumDullSlow:'Couvert et lent',
+      sumDrySunLater2:'Sec, soleil plus tard',
+      sumMixed:'Séchage variable',
+      physicsPill:'Voir la physique',
+      guideBody:`<div class="guide-box">
+<span class="guide-rating r1">1</span> <b>Pluie</b> – fort risque de pluie<br>
+<span class="guide-rating r2">2</span> <b>Faible</b> – un peu de pluie ou froid + calme + nuageux<br>
+<span class="guide-rating r3">3</span> <b>Lent</b> – humidité ou conditions douces<br>
+<span class="guide-rating r4">4</span> <b>Bon</b> – vent ou chaleur corrects, peu de pluie<br>
+<span class="guide-rating r5">5</span> <b>Idéal</b> – sec, venteux, assez chaud, faible humidité
+<button type="button" class="physics-pill" id="physicsPill">Voir la physique</button>
+</div>
+<div class="guide-box">
+Le temps gris sous la note est une fenêtre de <b>séchage prévu</b>. <b>Mouillé</b> = heure trop humide ; <b>Lent</b> = peut ne pas finir dans la journée de séchage.<br>
+Sur les cartes, la rafale n’apparaît que si elle est forte. Dans le graphique, vent et rafale sont affichés.
+</div>
+<div class="guide-box">
+La grille colorée note chaque heure. Aujourd’hui, les heures passées sont atténuées.<br>
+Choisissez une heure avec les boutons ou la grille. Lecture fait défiler les heures.
+</div>
+<div class="guide-box">
+<b>Appui court</b> sur le lieu pour ouvrir Ajouter / Liste / Enregistrer.<br>
+<b>Appui long</b> pour changer vite parmi 6 lieux (surnom si défini).
+</div>
+<div class="guide-box">
+<b>Tissu</b> Léger / Moyen / Épais — adapte la charge d’eau estimée.<br>
+<b>Jardin / Soleil / Vent</b> : propres à chaque lieu enregistré.
+</div>
+<div class="guide-box">
+<b>Nouveau téléphone ?</b> Réglages → <b>Transférer les réglages</b> — Copier, envoyer le texte, Coller sur le nouvel appareil.
+</div>
+<div class="guide-box">Confidentialité : la météo utilise le lieu choisi. Les réglages restent sur cet appareil. Le transfert passe par le presse-papiers.</div>`
     },
     de: {
       today:'Heute', tomorrow:'Morgen', now:'Jetzt', peak:'Spitze',
@@ -1727,7 +1895,98 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       fetching:'Wetter…', retrying:'Erneuter Versuch…', backup:'Ersatzquelle…',
       backupNote:'Ersatzvorhersage — wenig Sonnendetail',
       noData:'keine Daten',
-      guideBody:'<b>1/5 Regen</b> – hohes Regenrisiko<br><b>2/5 Schlecht</b> – etwas Regen oder kalt + windstill + bewölkt<br><b>3/5 Langsam</b> – Luftfeuchtigkeit oder milde Lage<br><b>4/5 Gut</b> – genug Wind oder Wärme, wenig Regen<br><b>5/5 Bestens</b> – trocken, windig, warm genug, niedrige Feuchte<br><br>Ihr Hof kann die Trocknungszeit um 20–30% ändern. Nutzen Sie ±1 bei sehr geschütztem oder sehr offenem Platz.'
+      wet:'Nass', slow:'Langsam',
+      locAdd:'Hinzufügen', locList:'Liste', locSave:'Speichern', locEdit:'Bearbeiten',
+      locNickPh:'Spitzname (optional)',
+      locFieldHint:'PLZ, Stadt oder lat,lon',
+      locDefaultHint:'Ort hinzufügen oder Liste (max. 6).',
+      locSearchHint:'Ort suchen, optional Spitzname, dann Speichern. Max. 6.',
+      locListHint:'Ort wählen · oder Bearbeiten zum Ändern',
+      locListEditHint:'Bearbeiten an — Zeile wählen',
+      locEditHint:'Bearbeiten: {name} — Ort oder Name ändern, dann Speichern',
+      locNeedPlace:'Zuerst Ort suchen oder wählen, dann Speichern.',
+      locFull:'Liste voll (6). Einen entfernen.',
+      locTypeFirst:'Ort, PLZ oder GPS eingeben, dann Speichern.',
+      locPickThenSave:'Ergebnis wählen, dann Speichern.',
+      locGettingGps:'GPS…',
+      locGpsReady:'GPS bereit — optional Name, dann Speichern',
+      locGpsDenied:'Standort verweigert. Ort eingeben.',
+      locCoordsReady:'Koordinaten bereit — optional Name, dann Speichern',
+      locKeepTypingPc:'PLZ weiter tippen…',
+      locLookingUp:'Ort wird gesucht…',
+      locNoSuggest:'Noch kein Vorschlag — weiter tippen oder Enter',
+      locNotFound:'Ort nicht gefunden. PLZ, Stadt oder lat,lon versuchen.',
+      locSelected:'Ort gewählt — optional Name, dann Speichern',
+      locTapOrType:'Vorschlag tippen oder weiter schreiben',
+      locPickOrType:'Ergebnis wählen oder weiter schreiben',
+      locFound:'Ort gefunden — optional Name, dann Speichern',
+      locPickNick:'Ergebnis wählen, optional Name, dann Speichern',
+      locLookupFail:'Suche fehlgeschlagen. Erneut versuchen oder Koordinaten.',
+      locNoSaved:'Keine gespeicherten Orte.',
+      locNoSavedQuick:'Keine Orte. Bitte Hinzufügen nutzen.',
+      locQuickTitle:'Gespeicherte Orte',
+      locQuickSub:'Ort tippen, um ihn zu nutzen.',
+      locCancel:'Abbrechen',
+      locPin:'Anheften', locRemove:'Entfernen',
+      transferTitle:'Einstellungen übertragen',
+      transferHint:'Neues Gerät? Hier kopieren, Text senden, dann Einfügen auf dem neuen Gerät.',
+      transferCopy:'Kopieren', transferPaste:'Einfügen',
+      transferCopied:'Einstellungen kopiert.\n\nIn Notiz oder Nachricht einfügen und an das neue Gerät senden.\n\nDort: Text markieren, Kopieren, WashDry öffnen, unter Einstellungen übertragen Einfügen.',
+      transferCopyFail:'Kopieren blockiert. Erneut versuchen oder vom Home-Bildschirm öffnen.',
+      transferRestored:'Einstellungen auf diesem Gerät wiederhergestellt.',
+      transferEmpty:'Keine WashDry-Einstellungen in der Zwischenablage.',
+      transferTooLarge:'Text zu groß für WashDry-Einstellungen.',
+      transferNotJson:'Das ist kein WashDry-Einstellungstext.',
+      transferNotApp:'Dieser Text stammt nicht von WashDry.',
+      transferBadVer:'Nicht unterstützte Einstellungsversion.',
+      transferDamaged:'Einstellungen beschädigt — erneut vom alten Gerät kopieren.',
+      transferApplyFail:'Übernehmen fehlgeschlagen. Alte Einstellungen behalten.',
+      transferPastePrompt:'WashDry-Einstellungstext hier einfügen, dann OK.',
+      transferPastePromptBlocked:'Zwischenablage nicht lesbar.\n\nEinstellungstext hier einfügen, dann OK.',
+      privacyNote:'Datenschutz: Die Vorhersage nutzt den gewählten Ort. Einstellungen bleiben auf diesem Gerät. Übertragung nur über die Zwischenablage.',
+      offlineNeedNet:'Netzwerk nötig für die Vorhersage.',
+      ariaLoc:'Ort', ariaSet:'Einstellungen', ariaGuide:'Hilfe', ariaRefresh:'Aktualisieren',
+      selectHours:'Stunden im Gitter wählen',
+      playGrid:'Gitter abspielen',
+      sumRainLikely:'Regen oder Schauer wahrscheinlich',
+      sumShowersLater:'Schauer, später heller',
+      sumSomeRain:'Etwas Regenrisiko',
+      sumDrySunLater:'Meist trocken, später Sonne',
+      sumDryGood:'Meist trocken, gutes Trocknen',
+      sumMainlyDry:'Meist trocken',
+      sumDullLater:'Früh trüb, später Sonne',
+      sumDullSlow:'Trüb und langsam',
+      sumDrySunLater2:'Trocken, später Sonne',
+      sumMixed:'Gemischtes Trocknen',
+      physicsPill:'Physik anzeigen',
+      guideBody:`<div class="guide-box">
+<span class="guide-rating r1">1</span> <b>Regen</b> – hohes Regenrisiko<br>
+<span class="guide-rating r2">2</span> <b>Schlecht</b> – etwas Regen oder kalt + windstill + bewölkt<br>
+<span class="guide-rating r3">3</span> <b>Langsam</b> – Luftfeuchte oder milde Lage<br>
+<span class="guide-rating r4">4</span> <b>Gut</b> – genug Wind oder Wärme, wenig Regen<br>
+<span class="guide-rating r5">5</span> <b>Bestens</b> – trocken, windig, warm genug, niedrige Feuchte
+<button type="button" class="physics-pill" id="physicsPill">Physik anzeigen</button>
+</div>
+<div class="guide-box">
+Graue Zeit unter der Note ist das <b>erwartete Trockenfenster</b>. <b>Nass</b> = zu nass; <b>Langsam</b> = schafft es evtl. nicht am Trockentag.<br>
+Auf Karten nur starke Böen; im Diagramm Wind und Böe.
+</div>
+<div class="guide-box">
+Farbgitter: Note pro Stunde. Heute: vergangene Stunden blasser.<br>
+Stunde per Tasten oder Gitter wählen. Play läuft die Stunden ab.
+</div>
+<div class="guide-box">
+<b>Kurz drücken</b> auf den Ort: Hinzufügen / Liste / Speichern.<br>
+<b>Lang drücken</b>: schnell zwischen bis zu 6 Orten wechseln.
+</div>
+<div class="guide-box">
+<b>Stoff</b> Leicht / Mittel / Schwer.<br>
+<b>Hof / Sonne / Wind</b> pro gespeichertem Ort.
+</div>
+<div class="guide-box">
+<b>Neues Telefon?</b> Einstellungen → <b>Einstellungen übertragen</b>.
+</div>
+<div class="guide-box">Datenschutz: Vorhersage nutzt den gewählten Ort. Einstellungen bleiben auf dem Gerät.</div>`
     },
     es: {
       today:'Hoy', tomorrow:'Mañana', now:'Ahora', peak:'pico',
@@ -1754,10 +2013,108 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       fetching:'Tiempo…', retrying:'Reintentando…', backup:'Fuente de respaldo…',
       backupNote:'Pronóstico de respaldo — sol limitado',
       noData:'sin datos',
-      guideBody:'<b>1/5 Lluvia</b> – alto riesgo de lluvia<br><b>2/5 Pobre</b> – algo de lluvia o frío + calma + nubes<br><b>3/5 Lento</b> – humedad o condiciones suaves<br><b>4/5 Bueno</b> – viento o calor decentes, poca lluvia<br><b>5/5 Ideal</b> – seco, con viento, suficiente calor, poca humedad<br><br>Su patio puede cambiar el tiempo de secado un 20-30%. Use ±1 si el espacio es muy resguardado o muy abierto.'
+      wet:'Mojado', slow:'Lento',
+      locAdd:'Añadir', locList:'Lista', locSave:'Guardar', locEdit:'Editar',
+      locNickPh:'Apodo (opcional)',
+      locFieldHint:'Código postal, ciudad o lat,lon',
+      locDefaultHint:'Añada un lugar, o Lista (máx. 6).',
+      locSearchHint:'Busque un lugar, apodo opcional, luego Guardar. Máx. 6.',
+      locListHint:'Elija un lugar · o Editar para cambiar',
+      locListEditHint:'Edición — elija una fila',
+      locEditHint:'Editando: {name} — cambie lugar o apodo, luego Guardar',
+      locNeedPlace:'Busque o elija un lugar primero, luego Guardar.',
+      locFull:'Lista llena (6). Elimine uno.',
+      locTypeFirst:'Escriba lugar, código postal o GPS, luego Guardar.',
+      locPickThenSave:'Elija un resultado, luego Guardar.',
+      locGettingGps:'GPS…',
+      locGpsReady:'GPS listo — apodo opcional, luego Guardar',
+      locGpsDenied:'Ubicación denegada. Escriba un lugar.',
+      locCoordsReady:'Coordenadas listas — apodo opcional, luego Guardar',
+      locKeepTypingPc:'Siga el código postal…',
+      locLookingUp:'Buscando lugar…',
+      locNoSuggest:'Sin sugerencias aún — siga escribiendo o Entrar',
+      locNotFound:'Lugar no encontrado. Pruebe código postal, ciudad o lat,lon.',
+      locSelected:'Lugar elegido — apodo opcional, luego Guardar',
+      locTapOrType:'Toque la sugerencia o siga escribiendo',
+      locPickOrType:'Elija un resultado o siga escribiendo',
+      locFound:'Lugar encontrado — apodo opcional, luego Guardar',
+      locPickNick:'Elija un resultado, apodo opcional, luego Guardar',
+      locLookupFail:'No se pudo buscar. Intente de nuevo o use coordenadas.',
+      locNoSaved:'No hay lugares guardados.',
+      locNoSavedQuick:'Sin lugares. Use Añadir.',
+      locQuickTitle:'Lugares guardados',
+      locQuickSub:'Toque un lugar para usarlo.',
+      locCancel:'Cancelar',
+      locPin:'Fijar', locRemove:'Quitar',
+      transferTitle:'Transferir ajustes',
+      transferHint:'¿Nuevo teléfono? Copie aquí, envíese el texto y luego Pegue en el nuevo dispositivo.',
+      transferCopy:'Copiar', transferPaste:'Pegar',
+      transferCopied:'Ajustes copiados.\n\nPéguelos en una nota o mensaje y envíelos al nuevo dispositivo.\n\nAllí: seleccione el texto, Copiar, abra WashDry y Pegue en Transferir ajustes.',
+      transferCopyFail:'No se pudo copiar (portapapeles bloqueado). Intente de nuevo o abra desde Inicio.',
+      transferRestored:'Ajustes restaurados en este dispositivo.',
+      transferEmpty:'No hay ajustes de WashDry en el portapapeles.',
+      transferTooLarge:'Texto demasiado grande para ser ajustes de WashDry.',
+      transferNotJson:'Ese texto no son ajustes de WashDry.',
+      transferNotApp:'Ese texto no es de WashDry.',
+      transferBadVer:'Versión de ajustes no admitida.',
+      transferDamaged:'Ajustes dañados — copie de nuevo desde el dispositivo anterior.',
+      transferApplyFail:'No se pudieron aplicar. Se mantienen los ajustes anteriores.',
+      transferPastePrompt:'Pegue aquí el texto de ajustes de WashDry y pulse OK.',
+      transferPastePromptBlocked:'No se pudo leer el portapapeles.\n\nPegue aquí el texto de ajustes y pulse OK.',
+      privacyNote:'Privacidad: el pronóstico usa el lugar elegido. Los ajustes permanecen en este dispositivo. La transferencia solo usa el portapapeles.',
+      offlineNeedNet:'Se necesita red para el pronóstico.',
+      ariaLoc:'Ubicación', ariaSet:'Ajustes', ariaGuide:'Guía', ariaRefresh:'Actualizar',
+      selectHours:'elegir horas en la cuadrícula',
+      playGrid:'reproducir cuadrícula',
+      sumRainLikely:'Lluvia o chubascos probables',
+      sumShowersLater:'Chubascos, más claro después',
+      sumSomeRain:'Algo de riesgo de lluvia',
+      sumDrySunLater:'Mayormente seco, sol después',
+      sumDryGood:'Mayormente seco, buen secado',
+      sumMainlyDry:'Mayormente seco',
+      sumDullLater:'Nublado pronto, sol después',
+      sumDullSlow:'Nublado y lento',
+      sumDrySunLater2:'Seco, sol después',
+      sumMixed:'Secado variable',
+      physicsPill:'Ver la física',
+      guideBody:`<div class="guide-box">
+<span class="guide-rating r1">1</span> <b>Lluvia</b> – alto riesgo de lluvia<br>
+<span class="guide-rating r2">2</span> <b>Pobre</b> – algo de lluvia o frío + calma + nubes<br>
+<span class="guide-rating r3">3</span> <b>Lento</b> – humedad o condiciones suaves<br>
+<span class="guide-rating r4">4</span> <b>Bueno</b> – viento o calor decentes, poca lluvia<br>
+<span class="guide-rating r5">5</span> <b>Ideal</b> – seco, con viento, suficiente calor, poca humedad
+<button type="button" class="physics-pill" id="physicsPill">Ver la física</button>
+</div>
+<div class="guide-box">
+El tiempo gris bajo la nota es la ventana de <b>secado previsto</b>. <b>Mojado</b> = hora demasiado húmeda; <b>Lento</b> = puede no terminar en el día de secado.<br>
+En las tarjetas, la ráfaga solo si es fuerte. En el gráfico se muestran viento y ráfaga.
+</div>
+<div class="guide-box">
+La cuadrícula coloreada valora cada hora. En Hoy, las horas pasadas se atenúan.<br>
+Elija hora con botones o cuadrícula. Reproducir recorre las horas.
+</div>
+<div class="guide-box">
+<b>Pulsación corta</b> en el lugar: Añadir / Lista / Guardar.<br>
+<b>Pulsación larga</b>: cambiar rápido entre hasta 6 lugares.
+</div>
+<div class="guide-box">
+<b>Tela</b> Ligero / Medio / Pesado.<br>
+<b>Patio / Sol / Viento</b> por cada lugar guardado.
+</div>
+<div class="guide-box">
+<b>¿Nuevo teléfono?</b> Ajustes → <b>Transferir ajustes</b>.
+</div>
+<div class="guide-box">Privacidad: el pronóstico usa el lugar elegido. Los ajustes permanecen en este dispositivo.</div>`
     }
   };
   function t() { return i18n[state.lang] || i18n.en; }
+  function L(key, fallback) {
+    const tr = t();
+    const en = i18n.en;
+    if (tr && tr[key] != null && tr[key] !== '') return tr[key];
+    if (en[key] != null && en[key] !== '') return en[key];
+    return fallback != null ? fallback : key;
+  }
 
   // DOM
   const $ = id => document.getElementById(id);
@@ -2379,12 +2736,36 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     const en = i18n.en;
     const locTitle = document.querySelector('#expLoc h3');
     if (locTitle) locTitle.textContent = tr.setLocTitle;
-    const locHint = document.querySelector('#expLoc p');
-    if (locHint) locHint.textContent = tr.locHint;
+    const fieldHint = document.querySelector('#locFields p');
+    if (fieldHint) fieldHint.textContent = L('locFieldHint', tr.locHint);
     const geoBtn = $('geoBtn');
     if (geoBtn) geoBtn.textContent = tr.useMy;
     const locHintEl = $('locHint');
-    if (locHintEl && state.locMode == null) locHintEl.textContent = 'Add a place, or List saved ones (max 6).';
+    if (locHintEl && state.locMode == null) locHintEl.textContent = L('locDefaultHint');
+    if ($('locAddBtn')) $('locAddBtn').textContent = L('locAdd');
+    if ($('locListBtn')) $('locListBtn').textContent = L('locList');
+    if ($('locSaveBtn') && !state.locMode) $('locSaveBtn').textContent = L('locSave');
+    if ($('locEditBtn')) $('locEditBtn').textContent = L('locEdit');
+    if ($('locNick')) $('locNick').placeholder = L('locNickPh');
+    if ($('quickLocTitle') || document.querySelector('#quickLoc h3')) {
+      const qt = document.querySelector('#quickLoc h3');
+      if (qt) qt.textContent = L('locQuickTitle');
+    }
+    const qs = document.querySelector('#quickLoc .ql-sub');
+    if (qs) qs.textContent = L('locQuickSub');
+    if ($('quickLocCancel')) $('quickLocCancel').textContent = L('locCancel');
+    if ($('transferTitle')) $('transferTitle').textContent = L('transferTitle');
+    if ($('transferHint')) $('transferHint').textContent = L('transferHint');
+    if ($('btnCopySettings')) $('btnCopySettings').textContent = L('transferCopy');
+    if ($('btnPasteSettings')) $('btnPasteSettings').textContent = L('transferPaste');
+    if ($('btnLoc')) $('btnLoc').setAttribute('aria-label', L('ariaLoc'));
+    if ($('btnSet')) $('btnSet').setAttribute('aria-label', L('ariaSet'));
+    if ($('btnInfo')) $('btnInfo').setAttribute('aria-label', L('ariaGuide'));
+    if ($('btnRefresh')) $('btnRefresh').setAttribute('aria-label', L('ariaRefresh'));
+    if ($('hourToggleText')) $('hourToggleText').textContent = L('selectHours');
+    if ($('playGridLabel')) $('playGridLabel').textContent = L('playGrid');
+    if ($('todaySum') && state.data) $('todaySum').textContent = summarizeDay('today');
+    if ($('tomSum') && state.data) $('tomSum').textContent = summarizeDay('tomorrow');
     const setTitle = document.querySelector('#expSet h3');
     if (setTitle) setTitle.textContent = tr.settings;
     const infoTitle = document.querySelector('#expInfo h3');
@@ -2606,22 +2987,30 @@ If the main forecast is unavailable, a backup is used and a note appears under t
   function getActivePlace() {
     return (state.places || []).find(p => p.id === state.activePlaceId) || null;
   }
+  function isCurrentLocName(name) {
+    if (!name) return false;
+    if (name === 'Current location') return true;
+    return Object.keys(i18n).some(k => i18n[k] && i18n[k].currentLoc === name);
+  }
   function locDisplayName(p) {
-    if (!p) return t().setLocation || 'Set location';
+    if (!p) return L('setLocation');
     if (p.nick) return p.nick;
-    return p.name || p.place || t().setLocation || 'Set location';
+    const n = p.name || p.place || '';
+    if (isCurrentLocName(n)) return L('currentLoc');
+    return n || L('setLocation');
   }
   function updateLocLabel() {
     const el = $('locName');
     if (!el) return;
     if (state.lat == null) {
-      el.textContent = t().setLocation || 'Set location';
+      el.textContent = L('setLocation');
       return;
     }
     const ap = getActivePlace();
     if (ap) el.textContent = locDisplayName(ap);
     else if (state.nick) el.textContent = state.nick;
-    else el.textContent = state.place || t().setLocation || 'Set location';
+    else if (isCurrentLocName(state.place)) el.textContent = L('currentLoc');
+    else el.textContent = state.place || L('setLocation');
   }
   function syncActivePlaceOverrides() {
     const p = getActivePlace();
@@ -2724,11 +3113,11 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     if (!mode) {
       if (fields) fields.classList.add('hidden-fields');
       if (wrap) wrap.classList.remove('open');
-      if (save) { save.hidden = false; save.textContent = 'Save'; }
+      if (save) { save.hidden = false; save.textContent = L('locSave'); }
       if (edit) { edit.hidden = true; }
       state.locEditFromList = false;
       clearLocDraft();
-      setLocHint('Add a place, or List saved ones (max 6).');
+      setLocHint(L('locDefaultHint'));
       return;
     }
     if (mode === 'add') {
@@ -2738,9 +3127,9 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       if (fields) fields.classList.remove('hidden-fields');
       if (wrap) wrap.classList.remove('open');
       if (add) add.classList.add('mode-on');
-      if (save) { save.hidden = false; save.textContent = 'Save'; }
+      if (save) { save.hidden = false; save.textContent = L('locSave'); }
       if (edit) edit.hidden = true;
-      setLocHint('Search a place, optional nick, then Save. Max 6.');
+      setLocHint(L('locSearchHint'));
       updateSaveReady();
       setTimeout(() => { const i = $('locInput'); if (i) i.focus(); }, 50);
     } else if (mode === 'list') {
@@ -2753,8 +3142,8 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         edit.classList.toggle('mode-on', !!state.locEditFromList);
       }
       setLocHint(state.locEditFromList
-        ? 'Edit on — pick a row to change'
-        : 'Pick a place to use · or press Edit to change one');
+        ? L('locListEditHint')
+        : L('locListHint'));
       renderPlaceList();
     } else if (mode === 'edit') {
       // edit is a flag on list mode
@@ -2771,7 +3160,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     if (!rows.length) {
       const li = document.createElement('li');
       li.style.color = 'var(--muted)';
-      li.textContent = 'No saved places yet.';
+      li.textContent = L('locNoSaved');
       ul.appendChild(li);
       return;
     }
@@ -2781,8 +3170,8 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       const nick = p.nick ? `<span class="nick">${escapeHtml(p.nick)}</span>` : '';
       li.innerHTML =
         `<span class="pname">${nick}${escapeHtml(p.name || '')}</span>` +
-        `<button type="button" class="pin-btn${p.id === state.placePinId ? ' on' : ''}" data-id="${p.id}">Pin</button>` +
-        `<button type="button" class="del-btn" data-id="${p.id}">Remove</button>`;
+        `<button type="button" class="pin-btn${p.id === state.placePinId ? ' on' : ''}" data-id="${p.id}">${escapeHtml(L('locPin'))}</button>` +
+        `<button type="button" class="del-btn" data-id="${p.id}">${escapeHtml(L('locRemove'))}</button>`;
       li.querySelector('.pname').onclick = () => {
         if (state.locEditFromList) {
           loadPlaceIntoForm(p);
@@ -2825,7 +3214,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     const edit = $('locEditBtn');
     [add, list, save, edit].forEach(b => { if (b) b.classList.remove('mode-on', 'ready'); });
     if (add) add.classList.add('mode-on');
-    if (save) { save.hidden = false; save.textContent = 'Save'; save.classList.add('ready', 'mode-on'); }
+    if (save) { save.hidden = false; save.textContent = L('locSave'); save.classList.add('ready', 'mode-on'); }
     if (edit) edit.hidden = true;
     const inp = $('locInput');
     const nick = $('locNick');
@@ -2835,7 +3224,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       inp.dataset.lon = String(p.lon);
     }
     if (nick) nick.value = p.nick || '';
-    setLocHint('Editing: ' + locDisplayName(p) + ' — change place or nick, then Save');
+    setLocHint(L('locEditHint').replace('{name}', locDisplayName(p)));
   }
   function removePlace(id) {
     const wasActive = state.activePlaceId === id;
@@ -2876,7 +3265,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         lon = parseFloat(m[2]);
         name = q;
       } else {
-        setLocHint('Search or pick a place first, then Save.');
+        setLocHint(L('locNeedPlace'));
         return;
       }
     }
@@ -2913,7 +3302,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
           x.id !== state.placePinId && x.id !== state.activePlaceId);
         if (drop) state.places = state.places.filter(x => x.id !== drop.id);
         else {
-          setLocHint('List is full (6). Remove one first.');
+          setLocHint(L('locFull'));
           return;
         }
       }
@@ -2942,7 +3331,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     if (!rows.length) {
       const li = document.createElement('li');
       li.style.color = 'var(--muted)';
-      li.textContent = 'No saved places yet. Use Add in Location.';
+      li.textContent = L('locNoSavedQuick');
       list.appendChild(li);
     } else {
       rows.forEach(p => {
@@ -3013,7 +3402,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     }
     const q = ($('locInput') && $('locInput').value || '').trim();
     if (!q) {
-      setLocHint('Type a place, postcode/ZIP, or use GPS, then Save.');
+      setLocHint(L('locTypeFirst'));
       return;
     }
     await searchLocation(q);
@@ -3022,7 +3411,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       const box = $('locResults');
       const multi = box && box.querySelectorAll('button').length > 0;
       if (!multi) saveCurrentDraft();
-      else setLocHint('Pick a result from the list, then Save.');
+      else setLocHint(L('locPickThenSave'));
     }
   };
   if ($('locEditBtn')) $('locEditBtn').onclick = () => {
@@ -3099,7 +3488,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     }
     const autoApply = !!(opts && opts.autoApply);
     if (!autoApply && state.locMode !== 'add') setLocMode('add');
-    setLocHint('Getting GPS…');
+    setLocHint(L('locGettingGps'));
     navigator.geolocation.getCurrentPosition(
       pos => {
         const name = t().currentLoc || 'Current location';
@@ -3108,12 +3497,12 @@ If the main forecast is unavailable, a backup is used and a note appears under t
           // First-run / explicit auto: save as a place and show weather
           saveCurrentDraft();
         } else {
-          setLocHint('GPS ready — optional nick, then Save');
+          setLocHint(L('locGpsReady'));
         }
         if (typeof hideLoading === 'function') hideLoading();
       },
       err => {
-        setLocHint('Location denied or unavailable. Type a place instead.');
+        setLocHint(L('locGpsDenied'));
         if (typeof hideLoading === 'function') hideLoading();
         if (autoApply) showError('Location denied or unavailable. Please set a location using the pin button.');
       },
@@ -3244,7 +3633,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     const m = q.match(/^(-?\d+\.?\d*)\s*,\s*(-?\d+\.?\d*)$/);
     if (m) {
       setDraftFromCoords(parseFloat(m[1]), parseFloat(m[2]), q, { fillInput: !live });
-      setLocHint('Coordinates ready — optional nick, then Save');
+      setLocHint(L('locCoordsReady'));
       return;
     }
     const raw = q.trim();
@@ -3252,7 +3641,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     if (live && isIncompleteUkPostcode(raw)) {
       const box = $('locResults');
       if (box) box.innerHTML = '';
-      setLocHint('Keep typing the postcode…');
+      setLocHint(L('locKeepTypingPc'));
       return;
     }
     const detected = detectGeoQuery(raw);
@@ -3261,7 +3650,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     if (detected.cc) ccTry.push(detected.cc);
     if (detected.also) detected.also.forEach(c => { if (!ccTry.includes(c)) ccTry.push(c); });
 
-    setLocHint('Looking up place…');
+    setLocHint(L('locLookingUp'));
     try {
       let data = null;
 
@@ -3293,7 +3682,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       }
 
       if (!data || !data.results || !data.results.length) {
-        setLocHint(live ? 'No suggestions yet — keep typing or press Enter' : 'Place not found. Try postcode/ZIP, town, or lat,lon.');
+        setLocHint(live ? L('locNoSuggest') : L('locNotFound'));
         return;
       }
       const results = sortResults(data.results, preferCc);
@@ -3310,9 +3699,9 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         box.querySelectorAll('button').forEach(b => b.onclick = () => {
           setDraftFromCoords(+b.dataset.lat, +b.dataset.lon, b.dataset.name, { fillInput: true });
           box.innerHTML = '';
-          setLocHint('Place selected — optional nick, then Save');
+          setLocHint(L('locSelected'));
         });
-        setLocHint(results.length === 1 ? 'Tap the suggestion or keep typing' : 'Pick a result or keep typing');
+        setLocHint(results.length === 1 ? L('locTapOrType') : L('locPickOrType'));
         return;
       }
 
@@ -3321,7 +3710,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         const label = r.display || `${r.name}${r.admin1 ? ', ' + r.admin1 : ''}${r.country ? ', ' + r.country : ''}`;
         setDraftFromCoords(r.latitude, r.longitude, label, { fillInput: true });
         if (box) box.innerHTML = '';
-        setLocHint('Place found — optional nick, then Save');
+        setLocHint(L('locFound'));
       } else {
         if (!box) return;
         box.innerHTML = results.map(r => {
@@ -3332,12 +3721,12 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         box.querySelectorAll('button').forEach(b => b.onclick = () => {
           setDraftFromCoords(+b.dataset.lat, +b.dataset.lon, b.dataset.name, { fillInput: true });
           box.innerHTML = '';
-          setLocHint('Place selected — optional nick, then Save');
+          setLocHint(L('locSelected'));
         });
-        setLocHint('Pick a result, optional nick, then Save');
+        setLocHint(L('locPickNick'));
       }
     } catch (e) {
-      setLocHint('Could not look up place. Try again or use coordinates.');
+      setLocHint(L('locLookupFail'));
     }
   }
 
@@ -3433,7 +3822,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       console.warn(e2);
     }
 
-    showError('Weather services unavailable.<br><small style="color:#666">' + errors.join('<br>') + '</small><br><br>Tap the pin to set location, or Retry.');
+    showError((navigator.onLine === false ? (L('offlineNeedNet') + '<br><br>') : '') + 'Weather services unavailable.<br><small style="color:#666">' + errors.join('<br>') + '</small><br><br>Tap the pin to set location, or Retry.');
   }
 
   function processOpenMeteo(json) {
@@ -3721,7 +4110,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       }
     }
 
-    if (sum < W || endHour == null) return 'slow';
+    if (sum < W || endHour == null) return L('slow');
 
     if (hoursUsed <= 1) return '½–1 h';
     if (hoursUsed === 2) return '1–2 h';
@@ -3798,19 +4187,19 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     const avgLate = nLate ? sumSWLate / nLate : 0;
     const sunLater = avgLate > avgSW * 1.25 && avgLate > 120;
 
-    if (wetF >= 0.45) return 'Rain or showers likely';
+    if (wetF >= 0.45) return L('sumRainLikely');
     if (wetF >= 0.2 || rainF >= 0.35) {
-      if (sunLater) return 'Showers, brighter later';
-      return 'Some rain risk';
+      if (sunLater) return L('sumShowersLater');
+      return L('sumSomeRain');
     }
-    if (bestF >= 0.4) return sunLater ? 'Mainly dry, sun later' : 'Mainly dry, good drying';
+    if (bestF >= 0.4) return sunLater ? L('sumDrySunLater') : L('sumDryGood');
     if (goodF >= 0.4) {
-      if (sunLater) return 'Mainly dry, sun later';
-      return 'Mainly dry';
+      if (sunLater) return L('sumDrySunLater');
+      return L('sumMainlyDry');
     }
-    if (dullF >= 0.45 || avgSW < 90) return sunLater ? 'Dull early, sun later' : 'Dull and slow';
-    if (sunLater) return 'Dry, sun later';
-    return 'Mixed drying';
+    if (dullF >= 0.45 || avgSW < 90) return sunLater ? L('sumDullLater') : L('sumDullSlow');
+    if (sunLater) return L('sumDrySunLater2');
+    return L('sumMixed');
   }
 
   function renderAll() {
@@ -3932,7 +4321,8 @@ If the main forecast is unavailable, a backup is used and a note appears under t
     rEl.className = 'rating-circle r' + r + (edge ? ' ' + edge : '');
     // Accumulative drying time from this hour forward (re-wet resets progress)
     if (dEl) {
-      if (entryIsWet(e)) dEl.textContent = '—';
+      // Wet and Slow are real outcomes — avoid a lone dash (looks like missing data)
+      if (entryIsWet(e)) dEl.textContent = L('wet');
       else dEl.textContent = formatDryTimeAccum(day, hour);
     }
     // metrics – layout matches mockup: temp | rain% | humidity+peak | gust+wind
@@ -4440,16 +4830,9 @@ If the main forecast is unavailable, a backup is used and a note appears under t
         document.body.removeChild(ta);
         if (!ok) throw new Error('copy failed');
       }
-      alert(
-        'Settings copied.\n\n' +
-        'Paste them into a note, email, or message and send that to your new device.\n\n' +
-        'On the new device: open the text, select it, Copy, open WashDry, then tap Paste under Transfer settings.'
-      );
+      alert(L('transferCopied'));
     } catch (e) {
-      alert(
-        'Could not copy automatically.\n\n' +
-        'Your browser blocked clipboard access. Try again, or open WashDry from the Home Screen icon.'
-      );
+      alert(L('transferCopyFail'));
     }
   }
 
@@ -4459,36 +4842,30 @@ If the main forecast is unavailable, a backup is used and a note appears under t
       if (navigator.clipboard && navigator.clipboard.readText) {
         text = await navigator.clipboard.readText();
       } else {
-        text = window.prompt(
-          'Paste your WashDry settings text here, then OK.\n\n(On this browser, automatic clipboard read is not available.)',
-          ''
-        ) || '';
+        text = window.prompt(L('transferPastePrompt'), '') || '';
       }
     } catch (e) {
-      text = window.prompt(
-        'Could not read the clipboard automatically.\n\nPaste your WashDry settings text here, then OK.',
-        ''
-      ) || '';
+      text = window.prompt(L('transferPastePromptBlocked'), '') || '';
     }
     const result = validateTransferText(text);
     if (!result.ok) {
       const messages = {
-        empty: 'No WashDry settings found on the clipboard.\n\nOn the new device, open the note or message, select the settings text, Copy, then try Paste again.',
-        too_large: 'Clipboard text is too large to be WashDry settings.',
-        not_json: 'That text is not WashDry settings (it may be damaged or incomplete).\n\nCopy the whole block again from the old device.',
-        not_washdry: 'That text is not from WashDry.',
-        bad_version: 'These settings are from a newer or unsupported WashDry version.',
-        damaged: 'Settings look damaged — copy again from the old device.'
+        empty: L('transferEmpty'),
+        too_large: L('transferTooLarge'),
+        not_json: L('transferNotJson'),
+        not_washdry: L('transferNotApp'),
+        bad_version: L('transferBadVer'),
+        damaged: L('transferDamaged')
       };
       alert(messages[result.reason] || messages.damaged);
       return;
     }
     try {
       applyValidatedSettings(result.data);
-      alert('Settings restored on this device.');
+      alert(L('transferRestored'));
     } catch (e) {
       console.warn(e);
-      alert('Could not apply settings. Your previous settings were left unchanged.');
+      alert(L('transferApplyFail'));
     }
   }
 
