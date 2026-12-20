@@ -918,6 +918,13 @@
     color: var(--muted);
     letter-spacing: 0.02em;
     user-select: none;
+    max-width: 42%;
+    text-align: center;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    pointer-events: none;
+    z-index: 1;
   }
   .rating-strip .seg {
     transition: box-shadow 0.45s ease, transform 0.45s ease, opacity 0.25s ease;
@@ -1488,7 +1495,7 @@
           <div class="dry-time">2–3 h</div>
         </div>
         <div class="card-title-block">
-          <div class="card-title">Today</div>
+          <div class="card-title" id="guideKeyToday">Today</div>
         </div>
         <div class="metrics">
           <div class="metric temp-m"><span class="val temp">18</span><span class="unit">°C</span></div>
@@ -1536,11 +1543,10 @@
       <div class="guide-box">
         The colour grid shows a rating for each hour. On Today, past hours are faded. Daylight hours are the ones that matter for drying.<br>
         Choose an hour with the time buttons or by tapping / sliding along the grid. Play steps through hours so you can watch the bars.<br>
-        The short line next to Today / Tomorrow is everyday language for <b>coming hours</b> in the drying day (about 4am–7pm). On Today it skips hours already past.
+        The short line next to Today / Tomorrow is everyday language for <b>coming hours</b> in the drying day (about 5am–9pm). On Today it skips hours already past.
       </div>
       <div class="guide-box">
-        <b>Short press</b> the place name to open location (Add / List / Save).<br>
-        <b>Long press</b> the place name to switch quickly between up to 6 saved places (nickname shows when set).
+        <b>Short press</b> the place name or the pin to open saved places (List). Use Add to search, Edit to change a place, Save when there is something to save.
       </div>
       <div class="guide-box">
         In cool, damp, light wind, <b>sunshine does most of the drying</b> — more than small differences in humidity or wind. Hours that look alike on the card can still rank differently if one is duller.<br>
@@ -1572,7 +1578,7 @@
   <footer>
     <div class="footer-left">
       <a class="coffee" id="coffeeLink" href="https://buymeacoffee.com/herculemolly" target="_blank">☕ Coffee</a>
-      <span class="app-ver" id="appVer">u33</span>
+      <span class="app-ver" id="appVer">u38</span>
     </div>
     <button id="addHomeHint" type="button" style="font-size:10px;color:var(--muted);text-align:center;max-width:90px;line-height:1.2;border:none;background:none;padding:2px;cursor:pointer;text-decoration:underline">+Home Screen</button>
     <div style="display:flex;align-items:center;gap:6px">
@@ -1615,10 +1621,10 @@
   };
   const MAX_PLACES = 6;
 
-  const HOURS = [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]; // 05–21 band
+  const HOURS = [5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21]; // fixed 05–21 — summer daylight without tiny segments
   const HOUR_LO = HOURS[0];
   const HOUR_HI = HOURS[HOURS.length - 1];
-  const HOUR_SPAN = HOUR_HI - HOUR_LO + 1; // 17
+  const HOUR_SPAN = HOUR_HI - HOUR_LO + 1; // 17 hours (05–21)
   const i18n = {
     en: {
       today:'Today', tomorrow:'Tomorrow', now:'Now', peak:'peak',
@@ -1694,11 +1700,14 @@
       transferApplyFail:'Could not apply settings. Your previous settings were left unchanged.',
       transferPastePrompt:'Paste your WashDry settings text here, then OK.',
       transferPastePromptBlocked:'Could not read the clipboard automatically.\n\nPaste your WashDry settings text here, then OK.',
-      privacyNote:'Privacy: the forecast uses your chosen place. Settings stay on this device. Transfer only copies what you put on the clipboard.',
+      privacyNote:'Privacy: the forecast uses your chosen place. Settings stay on this device. Transfer only copies that you put on the clipboard.',
       offlineNeedNet:'Need a network connection to fetch the forecast.',
       ariaLoc:'Location', ariaSet:'Settings', ariaGuide:'Guide', ariaRefresh:'Refresh forecast',
       selectHours:'select hours in grid',
       playGrid:'play grid',
+      badgeYardPlus:'Yard+', badgeYardMinus:'Yard−',
+      badgeSunMore:'Sun more', badgeSunLess:'Sun less',
+      badgeWindMore:'Wind more', badgeWindLess:'Wind less',
       sumRainLikely:'Rain or showers likely',
       sumShowersLater:'Showers, brighter later',
       sumSomeRain:'Some rain risk',
@@ -1725,11 +1734,10 @@ On the cards, gust appears only when strong (about 20 mph / 32 km/h+). In the pl
 <div class="guide-box">
 The colour grid shows a rating for each hour. On Today, past hours are faded. Daylight hours are the ones that matter for drying.<br>
 Choose an hour with the time buttons or by tapping / sliding along the grid. Play steps through hours so you can watch the bars.<br>
-The short line next to Today / Tomorrow is everyday language for <b>coming hours</b> in the drying day (about 4am–7pm). On Today it skips hours already past.
+The short line next to Today / Tomorrow is everyday language for <b>coming hours</b> in the drying day (about 5am–9pm). On Today it skips hours already past.
 </div>
 <div class="guide-box">
-<b>Short press</b> the place name to open location (Add / List / Save).<br>
-<b>Long press</b> the place name to switch quickly between up to 6 saved places (nickname shows when set).
+<b>Short press</b> the place name or the pin to open saved places (List). Use Add to search, Edit to change a place, Save when there is something to save.
 </div>
 <div class="guide-box">
 In cool, damp, light wind, <b>sunshine does most of the drying</b> — more than small differences in humidity or wind. Hours that look alike on the card can still rank differently if one is duller.<br>
@@ -1749,7 +1757,7 @@ If the main forecast is unavailable, a backup is used and a note appears under t
 <b>New phone?</b> Settings → <b>Transfer settings</b> — Copy on the old device, paste the text into a note or message, open it on the new device, copy that text, then Paste in WashDry.
 </div>
 <div class="guide-box">
-Privacy: the forecast uses your chosen place. Settings stay on this device. Transfer only copies what you put on the clipboard.
+Privacy: the forecast uses your chosen place. Settings stay on this device. Transfer only copies that you put on the clipboard.
 </div>`
     },
     fr: {
@@ -1830,6 +1838,9 @@ Privacy: the forecast uses your chosen place. Settings stay on this device. Tran
       ariaLoc:'Lieu', ariaSet:'Réglages', ariaGuide:'Guide', ariaRefresh:'Actualiser',
       selectHours:'choisir les heures (grille)',
       playGrid:'lire la grille',
+      badgeYardPlus:'Jardin+', badgeYardMinus:'Jardin−',
+      badgeSunMore:'Soleil +', badgeSunLess:'Soleil −',
+      badgeWindMore:'Vent +', badgeWindLess:'Vent −',
       sumRainLikely:'Pluie ou averses probables',
       sumShowersLater:'Averses, plus clair plus tard',
       sumSomeRain:'Risque de pluie',
@@ -1948,6 +1959,9 @@ Choisissez une heure avec les boutons ou la grille. Lecture fait défiler les he
       ariaLoc:'Ort', ariaSet:'Einstellungen', ariaGuide:'Hilfe', ariaRefresh:'Aktualisieren',
       selectHours:'Stunden im Gitter wählen',
       playGrid:'Gitter abspielen',
+      badgeYardPlus:'Hof+', badgeYardMinus:'Hof−',
+      badgeSunMore:'Sonne +', badgeSunLess:'Sonne −',
+      badgeWindMore:'Wind +', badgeWindLess:'Wind −',
       sumRainLikely:'Regen oder Schauer wahrscheinlich',
       sumShowersLater:'Schauer, später heller',
       sumSomeRain:'Etwas Regenrisiko',
@@ -2065,7 +2079,10 @@ Stunde per Tasten oder Gitter wählen. Play läuft die Stunden ab.
       offlineNeedNet:'Se necesita red para el pronóstico.',
       ariaLoc:'Ubicación', ariaSet:'Ajustes', ariaGuide:'Guía', ariaRefresh:'Actualizar',
       selectHours:'elegir horas en la cuadrícula',
-      playGrid:'reproducir cuadrícula',
+      playGrid:'ver rejilla',
+      badgeYardPlus:'Patio+', badgeYardMinus:'Patio−',
+      badgeSunMore:'Sol +', badgeSunLess:'Sol −',
+      badgeWindMore:'Viento +', badgeWindLess:'Viento −',
       sumRainLikely:'Lluvia o chubascos probables',
       sumShowersLater:'Chubascos, más claro después',
       sumSomeRain:'Algo de riesgo de lluvia',
@@ -2690,8 +2707,21 @@ Elija hora con botones o cuadrícula. Reproducir recorre las horas.
       overlay.classList.add('show');
     }
   }
-  $('btnLoc').onclick = () => toggleExp('expLoc','btnLoc');
-  $('btnSet').onclick = () => toggleExp('expSet','btnSet');
+  function openLocationToList() {
+    const panel = $('expLoc');
+    const opening = panel && !panel.classList.contains('open');
+    toggleExp('expLoc','btnLoc');
+    if (opening || (panel && panel.classList.contains('open'))) {
+      state.locEditFromList = false;
+      setLocMode('list');
+    }
+  }
+  $('btnLoc').onclick = () => openLocationToList();
+  $('btnSet').onclick = () => {
+    toggleExp('expSet','btnSet');
+    // Refresh Sun/Wind labels whenever Settings opens (language may already be set)
+    try { updateSunWindLangLabels(); } catch (e) {}
+  };
   $('btnInfo').onclick = () => {
     const wasClosed = !$('expInfo').classList.contains('open');
     toggleExp('expInfo','btnInfo');
@@ -2731,6 +2761,30 @@ Elija hora con botones o cuadrícula. Reproducir recorre las horas.
     saveSettings();
   });
 
+  function updateSunWindLangLabels() {
+    const grid = $('sunWindGrid');
+    if (!grid) return;
+    const kids = grid.children;
+    // Header cells: sun | spacer | wind
+    if (kids[0]) kids[0].textContent = L('sunLabel');
+    if (kids[2]) kids[2].textContent = L('windLabel');
+    // Each Less / Same / More row (order is fixed in markup)
+    grid.querySelectorAll('.sw-row').forEach(row => {
+      const btns = row.querySelectorAll('button');
+      if (btns[0]) btns[0].textContent = L('less');
+      if (btns[1]) btns[1].textContent = L('same');
+      if (btns[2]) btns[2].textContent = L('more');
+      // Keep data-val in sync even if markup lacked it
+      if (btns[0] && !btns[0].getAttribute('data-val')) btns[0].setAttribute('data-val', '-1');
+      if (btns[1] && !btns[1].getAttribute('data-val')) btns[1].setAttribute('data-val', '0');
+      if (btns[2] && !btns[2].getAttribute('data-val')) btns[2].setAttribute('data-val', '1');
+    });
+    const periods = ['morning', 'midday', 'afternoon'];
+    grid.querySelectorAll('.sw-period').forEach((el, i) => {
+      const name = el.querySelector('.sw-period-name');
+      if (name && periods[i]) name.textContent = L(periods[i]);
+    });
+  }
   function applyLangUI() {
     const tr = t();
     const en = i18n.en;
@@ -2772,7 +2826,7 @@ Elija hora con botones o cuadrícula. Reproducir recorre las horas.
     if (infoTitle) infoTitle.textContent = tr.infoTitle;
     const infoBody = $('infoBody') || document.querySelector('#expInfo p');
     if (infoBody && tr.guideBody) infoBody.innerHTML = tr.guideBody;
-    bindPhysicsControls();
+    try { bindPhysicsControls(); } catch (e) { console.warn(e); }
     if ($('physicsPill') && (tr.physicsPill || en.physicsPill)) {
       $('physicsPill').textContent = tr.physicsPill || en.physicsPill;
     }
@@ -2794,24 +2848,11 @@ Elija hora con botones o cuadrícula. Reproducir recorre las horas.
     if ($('hideKeyToggle')) $('hideKeyToggle').textContent = tr.hideKey || en.hideKey;
     if ($('storageNote')) $('storageNote').textContent = tr.storageNote || en.storageNote;
     if ($('gardenNote')) $('gardenNote').innerHTML = tr.gardenNote || en.gardenNote;
-    // Sun / Wind headers and Less/Same/More + period names
-    const grid = $('sunWindGrid');
-    if (grid) {
-      const headers = grid.children;
-      if (headers[0]) headers[0].textContent = tr.sunLabel || en.sunLabel;
-      if (headers[2]) headers[2].textContent = tr.windLabel || en.windLabel;
-      grid.querySelectorAll('.sw-row button').forEach(b => {
-        const v = b.dataset.val;
-        if (v === '-1') b.textContent = tr.less || en.less;
-        else if (v === '0') b.textContent = tr.same || en.same;
-        else if (v === '1') b.textContent = tr.more || en.more;
-      });
-      const periods = ['morning', 'midday', 'afternoon'];
-      grid.querySelectorAll('.sw-period').forEach((el, i) => {
-        const name = el.querySelector('.sw-period-name');
-        if (name && periods[i]) name.textContent = tr[periods[i]] || en[periods[i]];
-      });
-    }
+    // Sun / Wind: headers, Less/Same/More, period names (always refresh)
+    updateSunWindLangLabels();
+    // Guide sample card title
+    if ($('guideKeyToday')) $('guideKeyToday').textContent = L('today');
+    if (typeof updateOverrideBadge === 'function') updateOverrideBadge();
     // Physics
     if ($('btnPhysics')) $('btnPhysics').textContent = tr.physics || en.physics;
     if ($('physicsBody')) $('physicsBody').innerHTML = tr.physicsBody || en.physicsBody;
@@ -2872,8 +2913,8 @@ Elija hora con botones o cuadrícula. Reproducir recorre las horas.
     if (!badge) return;
     const h = state.selectedHour;
     let parts = [];
-    if (state.yard === 1) parts.push('Yard+');
-    if (state.yard === -1) parts.push('Yard−');
+    if (state.yard === 1) parts.push(L('badgeYardPlus'));
+    if (state.yard === -1) parts.push(L('badgeYardMinus'));
     if (h != null) {
       const p = periodForHour(h);
       let sunO = (state.sun && state.sun[p]) || 0;
@@ -2882,10 +2923,10 @@ Elija hora con botones o cuadrícula. Reproducir recorre las horas.
       const rise = meta.sunriseToday ?? 7;
       const set = meta.sunsetToday ?? 17;
       if (!(h + 0.5 > rise && h < set)) sunO = 0; // no sun effect outside daylight
-      if (sunO === 1) parts.push('Sun more');
-      if (sunO === -1) parts.push('Sun less');
-      if (windO === 1) parts.push('Wind more');
-      if (windO === -1) parts.push('Wind less');
+      if (sunO === 1) parts.push(L('badgeSunMore'));
+      if (sunO === -1) parts.push(L('badgeSunLess'));
+      if (windO === 1) parts.push(L('badgeWindMore'));
+      if (windO === -1) parts.push(L('badgeWindLess'));
     }
     if (parts.length === 0) {
       badge.style.display = 'none';
@@ -3355,38 +3396,10 @@ Elija hora con botones o cuadrícula. Reproducir recorre las horas.
     el.setAttribute('aria-hidden', 'true');
   }
   function bindLocLongPress() {
-    function wire(el) {
-      if (!el) return;
-      let timer = null;
-      let long = false;
-      const start = () => {
-        long = false;
-        timer = setTimeout(() => {
-          long = true;
-          openQuickLoc();
-          try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
-        }, 420);
-      };
-      const cancel = () => { if (timer) clearTimeout(timer); timer = null; };
-      const end = (e) => {
-        const wasLong = long;
-        cancel();
-        if (wasLong) {
-          if (e && e.preventDefault) e.preventDefault();
-          return;
-        }
-        // short press — open location expander
-        toggleExp('expLoc', 'btnLoc');
-      };
-      el.addEventListener('touchstart', start, { passive: true });
-      el.addEventListener('touchend', end);
-      el.addEventListener('touchmove', cancel, { passive: true });
-      el.addEventListener('mousedown', start);
-      el.addEventListener('mouseup', end);
-      el.addEventListener('mouseleave', cancel);
-      el.addEventListener('contextmenu', (e) => e.preventDefault());
-    }
-    wire($('locName'));
+    // Short press on place name opens Location on List (same as pin). Long-press quick list removed.
+    const el = $('locName');
+    if (!el) return;
+    el.onclick = () => openLocationToList();
   }
   if ($('locAddBtn')) $('locAddBtn').onclick = () => setLocMode(state.locMode === 'add' ? null : 'add');
   if ($('locListBtn')) $('locListBtn').onclick = () => setLocMode(state.locMode === 'list' ? null : 'list');
@@ -3852,7 +3865,7 @@ Elija hora con botones o cuadrícula. Reproducir recorre las horas.
 
     times.forEach((t, i) => {
       const hour = parseInt(t.slice(11,13), 10);
-      if (hour < 4 || hour > 19) return;
+      if (hour < 4 || hour > 21) return;
       const day = t.slice(0,10) === todayStr ? 'today' : (tomStr && t.slice(0,10) === tomStr ? 'tomorrow' : null);
       if (!day) return;
       const wind10 = h.wind_speed_10m ? h.wind_speed_10m[i] : null;
@@ -3894,7 +3907,7 @@ Elija hora con botones o cuadrícula. Reproducir recorre las horas.
       const local = new Date(t);
       const dayStr = localDate(local);
       const hour = local.getHours();
-      if (hour < 4 || hour > 19) return;
+      if (hour < 4 || hour > 21) return;
       const day = dayStr === todayStr ? 'today' : (dayStr === tomStr ? 'tomorrow' : null);
       if (!day) return;
       const d = s.data.instant.details || {};
@@ -4208,11 +4221,47 @@ Elija hora con botones o cuadrícula. Reproducir recorre las horas.
     const meta = state.data.meta || {};
     const sunriseH = Math.floor(meta.sunriseToday ?? 7);
 
-    // Default hour: current hour if inside display range, otherwise sunrise
+    // Default hour: never land on an hour with no data (both cards grey).
+    // Forecast stores ~04–21; fixed grid 05–21. Prefer Now if useful; else tomorrow sunrise.
     let def = state.selectedHour;
-    if (def == null) {
-      if (nowH >= HOUR_LO && nowH <= HOUR_HI) def = nowH;
-      else def = Math.max(HOUR_LO, Math.min(HOUR_HI, sunriseH));
+    function hourHasData(day, h) {
+      const e = state.data[day] && state.data[day][h];
+      return !!(e && e.rating != null);
+    }
+    function isTodayPastHour(h) {
+      if (nowH > HOUR_HI) return true;
+      if (nowH >= HOUR_LO && h < nowH) return true;
+      return false;
+    }
+    function pickDefaultHour() {
+      const riseTom = Math.floor(meta.sunriseTom ?? meta.sunriseToday ?? 7);
+      const riseClamped = Math.max(HOUR_LO, Math.min(HOUR_HI, riseTom));
+      // 1) Now, if in grid and at least one card will show metrics
+      if (nowH >= HOUR_LO && nowH <= HOUR_HI) {
+        const todayOk = hourHasData('today', nowH) && !isTodayPastHour(nowH);
+        const tomOk = hourHasData('tomorrow', nowH);
+        if (todayOk || tomOk) return nowH;
+      }
+      // 2) Tomorrow sunrise if it has data
+      if (hourHasData('tomorrow', riseClamped)) return riseClamped;
+      // 3) First tomorrow hour with data
+      for (let i = 0; i < HOURS.length; i++) {
+        if (hourHasData('tomorrow', HOURS[i])) return HOURS[i];
+      }
+      // 4) First non-past today hour with data
+      for (let i = 0; i < HOURS.length; i++) {
+        const h = HOURS[i];
+        if (!isTodayPastHour(h) && hourHasData('today', h)) return h;
+      }
+      // 5) Fallback
+      if (nowH >= HOUR_LO && nowH <= HOUR_HI) return nowH;
+      return riseClamped;
+    }
+    // Re-pick if nothing selected, or current selection greys both cards
+    const curBothGrey = def != null && isTodayPastHour(def) && !hourHasData('tomorrow', def);
+    const curNoData = def != null && !hourHasData('today', def) && !hourHasData('tomorrow', def);
+    if (def == null || curBothGrey || curNoData) {
+      def = pickDefaultHour();
     }
     // mark past only visually (still selectable for Tomorrow)
     document.querySelectorAll('.hour-btn').forEach(b => {
